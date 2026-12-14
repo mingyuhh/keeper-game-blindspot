@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { ITEM, KEEPER_ORANGE } from '../game/config';
 import { runtime, type ItemState } from '../game/runtime';
+import { OUTLINE_FIGURE, useOutlines } from '../three/toy';
 
 const POP = 0.45; // 주운 뒤 사라지는 시간
 
@@ -73,9 +74,9 @@ const sideMat = new MeshStandardMaterial({
   emissiveIntensity: 0.12,
 });
 const ringMat = new MeshStandardMaterial({ color: '#e2e3e3', roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.08 });
-const domeMat = new MeshStandardMaterial({ color: '#23272e', roughness: 0.08, metalness: 0.5 });
+const domeMat = new MeshStandardMaterial({ color: '#23272e', roughness: 0.25, metalness: 0.2 });
 const lensMat = new MeshStandardMaterial({ color: '#0b0c0f', roughness: 0.15, metalness: 0.3 });
-const lensRimMat = new MeshStandardMaterial({ color: '#6b7078', roughness: 0.35, metalness: 0.6 });
+const lensRimMat = new MeshStandardMaterial({ color: '#6b7078', roughness: 0.5, metalness: 0.2 });
 const ledMat = new MeshStandardMaterial({ color: '#3a3f47', roughness: 0.3 });
 const glowMat = new SpriteMaterial({ map: glowTex, blending: AdditiveBlending, depthWrite: false, transparent: true });
 const beamMat = new MeshBasicMaterial({
@@ -98,8 +99,10 @@ const floorRingMat = new MeshBasicMaterial({
 
 /** 돔 카메라 본체 (원점 = 하우징 중심, 지름 약 0.6m) */
 export function DomeCamera() {
+  const root = useRef<Group>(null);
+  useOutlines(root, OUTLINE_FIGURE);
   return (
-    <group>
+    <group ref={root}>
       {/* 윗 하우징: 옆면에 keeper 글씨 */}
       <mesh castShadow position={[0, 0.06, 0]} material={[sideMat, white, white]}>
         <cylinderGeometry args={[0.27, 0.3, 0.17, 48]} />

@@ -10,6 +10,8 @@ import { KEEPER_ORANGE, TRACK_COLOR, TRACK_HOT_COLOR, ZONE_COLOR, ZONE_HOT_COLOR
 import type { CamState } from '../game/runtime';
 import { CONE_GEOMETRY, createConeMaterial } from '../three/cctvMaterial';
 import { KEEPER_LABEL_ASPECT, keeperLabelMat } from '../three/keeper';
+import { RBox } from './RBox';
+import { OUTLINE_FIGURE, useOutlines } from '../three/toy';
 
 const DOWN = new Vector3(0, -1, 0);
 const tmp = new Vector3();
@@ -30,6 +32,8 @@ export function CctvCamera({ cam }: { cam: CamState }) {
   const d = cam.def;
   const base = d.kind === 'tracker' ? TRACK_COLOR : ZONE_COLOR;
   const hotC = d.kind === 'tracker' ? TRACK_HOT_COLOR : ZONE_HOT_COLOR;
+  const root = useRef<Group>(null);
+  useOutlines(root, OUTLINE_FIGURE);
   const head = useRef<Group>(null!);
   const lens = useRef<Group>(null);
   const cone = useRef<Mesh>(null!);
@@ -98,7 +102,7 @@ export function CctvCamera({ cam }: { cam: CamState }) {
           <>
             <mesh position={[d.pole[0], poleH / 2, d.pole[1]]} castShadow>
               <cylinderGeometry args={[0.09, 0.13, poleH, 12]} />
-              <meshStandardMaterial color={TRIM} roughness={0.5} metalness={0.3} />
+              <meshStandardMaterial color={TRIM} roughness={0.5} metalness={0.1} />
             </mesh>
             <mesh position={[d.pole[0], d.height - 0.45, d.pole[1]]}>
               <cylinderGeometry args={[0.13, 0.13, 0.22, 12]} />
@@ -109,8 +113,8 @@ export function CctvCamera({ cam }: { cam: CamState }) {
               rotation-y={d.baseYaw}
               castShadow
             >
-              <boxGeometry args={[0.12, 0.12, 0.8]} />
-              <meshStandardMaterial color={TRIM} roughness={0.5} metalness={0.3} />
+              <RBox args={[0.12, 0.12, 0.8]} />
+              <meshStandardMaterial color={TRIM} roughness={0.5} metalness={0.1} />
             </mesh>
           </>
         );
@@ -121,7 +125,7 @@ export function CctvCamera({ cam }: { cam: CamState }) {
           <>
             <mesh position={[d.pole[0], d.height + 0.1 + rodH / 2, d.pole[1]]}>
               <cylinderGeometry args={[0.04, 0.04, rodH, 8]} />
-              <meshStandardMaterial color={TRIM} metalness={0.3} />
+              <meshStandardMaterial color={TRIM} metalness={0.1} />
             </mesh>
             <mesh position={[d.pole[0], CEILING, d.pole[1]]}>
               <cylinderGeometry args={[0.3, 0.3, 0.06, 20]} />
@@ -143,8 +147,8 @@ export function CctvCamera({ cam }: { cam: CamState }) {
               rotation-y={yaw}
               castShadow
             >
-              <boxGeometry args={[0.16, 0.1, len]} />
-              <meshStandardMaterial color={TRIM} metalness={0.4} roughness={0.4} />
+              <RBox args={[0.16, 0.1, len]} />
+              <meshStandardMaterial color={TRIM} metalness={0.1} roughness={0.4} />
             </mesh>
             {[d.pole, d.end].map(([x, z], i) => (
               <mesh key={i} position={[x, (y + CEILING) / 2, z]}>
@@ -164,11 +168,11 @@ export function CctvCamera({ cam }: { cam: CamState }) {
         return (
           <>
             <mesh position={[0, 0, 0.05]} castShadow>
-              <boxGeometry args={[0.42, 0.38, 0.85]} />
+              <RBox args={[0.42, 0.38, 0.85]} />
               <meshStandardMaterial color={SHELL} roughness={0.4} />
             </mesh>
             <mesh position={[0, 0.23, 0.12]}>
-              <boxGeometry args={[0.52, 0.06, 0.98]} />
+              <RBox args={[0.52, 0.06, 0.98]} />
               <meshStandardMaterial color={TRIM} roughness={0.5} />
             </mesh>
             <Label w={0.62} p={[0.212, 0, 0.05]} r={[0, Math.PI / 2, 0]} />
@@ -191,7 +195,7 @@ export function CctvCamera({ cam }: { cam: CamState }) {
               <meshStandardMaterial color={KEEPER_ORANGE} roughness={0.45} />
             </mesh>
             <mesh position={[0, 0, 0.3]} castShadow>
-              <boxGeometry args={[0.34, 0.3, 0.42]} />
+              <RBox args={[0.34, 0.3, 0.42]} />
               <meshStandardMaterial color={SHELL} roughness={0.4} />
             </mesh>
             <Label w={0.4} p={[0.171, 0, 0.3]} r={[0, Math.PI / 2, 0]} />
@@ -211,7 +215,7 @@ export function CctvCamera({ cam }: { cam: CamState }) {
         return (
           <>
             <mesh position={[0, 0.2, 0]} castShadow>
-              <boxGeometry args={[0.56, 0.2, 0.56]} />
+              <RBox args={[0.56, 0.2, 0.56]} />
               <meshStandardMaterial color={SHELL} roughness={0.4} />
             </mesh>
             <Label w={0.5} p={[0, 0.2, 0.281]} r={[0, 0, 0]} />
@@ -237,7 +241,7 @@ export function CctvCamera({ cam }: { cam: CamState }) {
   })();
 
   return (
-    <>
+    <group ref={root}>
       {mount}
       <group ref={head}>{body}</group>
       {d.kind === 'tracker' && (
@@ -246,6 +250,6 @@ export function CctvCamera({ cam }: { cam: CamState }) {
         </mesh>
       )}
       <mesh ref={cone} geometry={CONE_GEOMETRY} material={coneMat} frustumCulled={false} renderOrder={2} />
-    </>
+    </group>
   );
 }

@@ -24,6 +24,7 @@ import {
 } from '../game/config';
 import type { CamState } from '../game/runtime';
 import type { Box, Venue } from '../game/venues';
+import { toyColor } from './toy';
 
 // 모든 틴트 머티리얼이 같은 uniform 객체를 참조하므로, 여기 값만 바꾸면 전부 갱신된다.
 export const cctvUniforms = {
@@ -192,7 +193,11 @@ export function createConeMaterial() {
 
 /** 매장 바닥 텍스처: 비닐 타일(마트) · 작은 타일(편의점) · 원목 마루(식당·카페) · 대리석(은행) */
 export function makeFloorTexture(venue: Venue) {
-  const { style, base, alt, line } = venue.floor;
+  // 바닥은 화면을 가장 많이 차지하므로 색감 보정을 약하게
+  const base = toyColor(venue.floor.base, 0.35);
+  const alt = toyColor(venue.floor.alt, 0.35);
+  const line = toyColor(venue.floor.line, 0.35);
+  const style = venue.floor.style;
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;

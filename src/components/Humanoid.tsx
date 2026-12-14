@@ -8,6 +8,8 @@ import { Group, MeshStandardMaterial } from 'three';
 import { KEEPER_ORANGE } from '../game/config';
 import type { PlayerState } from '../game/physics';
 import { KEEPER_LABEL_ASPECT, keeperLabelMat } from '../three/keeper';
+import { OUTLINE_FIGURE, toyColor, useOutlines } from '../three/toy';
+import { RBox } from './RBox';
 
 export interface HumanoidLook {
   kind: 'thief' | 'guard';
@@ -56,14 +58,15 @@ export function Humanoid({
   const footL = useRef<Group>(null!);
   const footR = useRef<Group>(null!);
   const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, cheer: 0, prevFacing: 0, init: false });
+  useOutlines(root, OUTLINE_FIGURE);
 
   const m = useMemo(
     () => ({
-      shirt: new MeshStandardMaterial({ color: look.shirt, roughness: 0.6 }),
-      pants: new MeshStandardMaterial({ color: look.pants, roughness: 0.75 }),
-      skin: new MeshStandardMaterial({ color: look.skin, roughness: 0.7 }),
-      shoes: new MeshStandardMaterial({ color: look.shoes, roughness: 0.6 }),
-      hat: new MeshStandardMaterial({ color: look.hat, roughness: 0.6 }),
+      shirt: new MeshStandardMaterial({ color: toyColor(look.shirt), roughness: 0.9 }),
+      pants: new MeshStandardMaterial({ color: toyColor(look.pants), roughness: 0.9 }),
+      skin: new MeshStandardMaterial({ color: toyColor(look.skin), roughness: 0.9 }),
+      shoes: new MeshStandardMaterial({ color: toyColor(look.shoes), roughness: 0.9 }),
+      hat: new MeshStandardMaterial({ color: toyColor(look.hat), roughness: 0.9 }),
       accent:
         look.kind === 'guard'
           ? new MeshStandardMaterial({ color: KEEPER_ORANGE, roughness: 0.55 })
@@ -223,7 +226,7 @@ export function Humanoid({
         </mesh>
         <group ref={foot} position={[0, -0.39, 0]}>
           <mesh position={[0, -0.03, 0.06]} material={m.shoes} castShadow>
-            <boxGeometry args={[0.13, 0.08, 0.27]} />
+            <RBox args={[0.13, 0.08, 0.27]} />
           </mesh>
         </group>
       </group>
@@ -265,7 +268,7 @@ export function Humanoid({
     <group ref={root}>
       <group ref={hips} position={[0, HIP_Y, 0]}>
         <mesh position={[0, 0.02, 0]} material={m.pants} castShadow>
-          <boxGeometry args={[0.34, 0.18, 0.22]} />
+          <RBox args={[0.34, 0.18, 0.22]} />
         </mesh>
         {leg(1, thighL, kneeL, footL)}
         {leg(-1, thighR, kneeR, footR)}
@@ -278,7 +281,7 @@ export function Humanoid({
             <>
               {/* keeper 조끼 + 등판 로고 */}
               <mesh position={[0, 0.32, 0]} material={m.accent} castShadow>
-                <boxGeometry args={[0.44, 0.4, 0.42]} />
+                <RBox args={[0.44, 0.4, 0.42]} />
               </mesh>
               <mesh position={[0, 0.36, -0.212]} rotation-y={Math.PI} material={keeperLabelMat}>
                 <planeGeometry args={[labelW, labelW / KEEPER_LABEL_ASPECT]} />
@@ -289,7 +292,7 @@ export function Humanoid({
             </>
           ) : (
             <mesh position={[0, 0.34, -0.24]} material={m.accent} castShadow>
-              <boxGeometry args={[0.32, 0.36, 0.16]} />
+              <RBox args={[0.32, 0.36, 0.16]} />
             </mesh>
           )}
           <mesh position={[0, 0.62, 0]} material={m.skin}>
@@ -309,7 +312,7 @@ export function Humanoid({
                   <cylinderGeometry args={[0.202, 0.202, 0.03, 18]} />
                 </mesh>
                 <mesh position={[0, 0.05, 0.19]} material={m.hat}>
-                  <boxGeometry args={[0.26, 0.025, 0.16]} />
+                  <RBox args={[0.26, 0.025, 0.16]} />
                 </mesh>
               </>
             ) : (
@@ -319,7 +322,7 @@ export function Humanoid({
                   <sphereGeometry args={[0.2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
                 </mesh>
                 <mesh position={[0, -0.01, 0.15]} material={m.glow}>
-                  <boxGeometry args={[0.3, 0.08, 0.08]} />
+                  <RBox args={[0.3, 0.08, 0.08]} />
                 </mesh>
               </>
             )}

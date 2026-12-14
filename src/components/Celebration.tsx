@@ -26,6 +26,8 @@ import { AURA, exitSignTex, glowTex, riseTex } from './ExitDoor';
 import { Humanoid } from './Humanoid';
 import { DomeCamera } from './KeeperItem';
 import { THIEF } from './Player';
+import { RBox } from './RBox';
+import { toyColor, useOutlines } from '../three/toy';
 
 const FACADE_Z = -3.6; // 가게 앞면 (여기에 출구 문간)
 const WALK_Y = 0.08; // 보도 윗면 (주인공이 서는 높이)
@@ -88,6 +90,8 @@ export function Celebration({ venue }: { venue: Venue }) {
   const domes = useRef<Group[]>([]);
   const confetti = useRef<InstancedMesh>(null!);
   const glow = useRef<Mesh>(null!);
+  const root = useRef<Group>(null);
+  useOutlines(root, undefined, [venue]);
   const body = useMemo(() => createPlayer(), []);
 
   const res = useMemo(() => {
@@ -95,9 +99,9 @@ export function Celebration({ venue }: { venue: Venue }) {
     return {
       signTex,
       sign: new MeshBasicMaterial({ map: signTex, toneMapped: false }),
-      wall: new MeshStandardMaterial({ color: venue.wall, roughness: 0.8 }),
-      frame: new MeshStandardMaterial({ color: '#2a3248', roughness: 0.6 }),
-      panel: new MeshStandardMaterial({ color: '#4b5670', roughness: 0.45, metalness: 0.35 }),
+      wall: new MeshStandardMaterial({ color: toyColor(venue.wall), roughness: 0.92 }),
+      frame: new MeshStandardMaterial({ color: toyColor('#2a3248'), roughness: 0.9 }),
+      panel: new MeshStandardMaterial({ color: toyColor('#4b5670'), roughness: 0.8 }),
       exitSign: new MeshBasicMaterial({ map: exitSignTex, toneMapped: false }),
       doorway: new MeshBasicMaterial({
         color: AURA,
@@ -232,29 +236,29 @@ export function Celebration({ venue }: { venue: Venue }) {
 
   const bannerH = 1.4;
   return (
-    <group>
+    <group ref={root}>
       {/* 길바닥·보도·연석 */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[80, 80]} />
         <meshStandardMaterial color="#262c3b" roughness={1} />
       </mesh>
       <mesh position={[0, WALK_Y / 2, FACADE_Z + WALK_DEPTH / 2]} receiveShadow>
-        <boxGeometry args={[30, WALK_Y, WALK_DEPTH]} />
+        <RBox args={[30, WALK_Y, WALK_DEPTH]} />
         <meshStandardMaterial color="#3a4152" roughness={0.95} />
       </mesh>
       <mesh position={[0, 0.06, FACADE_Z + WALK_DEPTH + 0.08]}>
-        <boxGeometry args={[30, 0.12, 0.15]} />
+        <RBox args={[30, 0.12, 0.15]} />
         <meshStandardMaterial color="#59617a" />
       </mesh>
 
       {/* 가게 앞면: 출구 문간만 비운 벽 */}
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * (6 + DOOR_W / 4), FACADE_H / 2, FACADE_Z - 0.2]} material={res.wall} receiveShadow>
-          <boxGeometry args={[12 - DOOR_W / 2, FACADE_H, 0.4]} />
+          <RBox args={[12 - DOOR_W / 2, FACADE_H, 0.4]} />
         </mesh>
       ))}
       <mesh position={[0, (DOOR_H + FACADE_H) / 2, FACADE_Z - 0.2]} material={res.wall}>
-        <boxGeometry args={[DOOR_W, FACADE_H - DOOR_H, 0.4]} />
+        <RBox args={[DOOR_W, FACADE_H - DOOR_H, 0.4]} />
       </mesh>
       {/* 문간 안쪽: 어두운 매장 + 민트빛 */}
       <mesh position={[0, DOOR_H / 2, FACADE_Z - 1.2]}>
@@ -270,19 +274,19 @@ export function Celebration({ venue }: { venue: Venue }) {
       {/* 문틀·활짝 열린 문짝(밖으로)·비상구 표지 */}
       {[-1, 1].map((s) => (
         <mesh key={`p${s}`} position={[s * (DOOR_W / 2 - POST / 2), (DOOR_H + 0.2) / 2, FACADE_Z - 0.2]} material={res.frame}>
-          <boxGeometry args={[POST, DOOR_H + 0.2, 0.46]} />
+          <RBox args={[POST, DOOR_H + 0.2, 0.46]} />
         </mesh>
       ))}
       {[-1, 1].map((s) => (
         <group key={`d${s}`} position={[s * (DOOR_W / 2 - POST), 0, FACADE_Z]} rotation-y={s * 1.7}>
           <mesh position={[-s * (PANEL_W / 2), DOOR_H / 2, 0]} material={res.panel} castShadow>
-            <boxGeometry args={[PANEL_W - 0.02, DOOR_H, 0.06]} />
+            <RBox args={[PANEL_W - 0.02, DOOR_H, 0.06]} />
           </mesh>
         </group>
       ))}
       <group position={[0, DOOR_H + 0.52, FACADE_Z + 0.02]}>
         <mesh material={res.frame}>
-          <boxGeometry args={[1.42, 0.5, 0.12]} />
+          <RBox args={[1.42, 0.5, 0.12]} />
         </mesh>
         <mesh position={[0, 0, 0.065]} material={res.exitSign}>
           <planeGeometry args={[1.3, 0.4]} />
@@ -294,7 +298,7 @@ export function Celebration({ venue }: { venue: Venue }) {
           <planeGeometry args={[4.8, 1.2]} />
         </mesh>
         <mesh>
-          <boxGeometry args={[5, 1.4, 0.1]} />
+          <RBox args={[5, 1.4, 0.1]} />
           <meshStandardMaterial color="#2a3248" roughness={0.6} />
         </mesh>
       </group>
@@ -313,7 +317,7 @@ export function Celebration({ venue }: { venue: Venue }) {
           <meshStandardMaterial color="#3d465c" />
         </mesh>
         <mesh position={[0.35, 4.15, 0]}>
-          <boxGeometry args={[0.8, 0.08, 0.08]} />
+          <RBox args={[0.8, 0.08, 0.08]} />
           <meshStandardMaterial color="#3d465c" />
         </mesh>
         <mesh position={[0.7, 4.05, 0]}>

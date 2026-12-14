@@ -19,10 +19,12 @@ export function Scene() {
     <>
       <color attach="background" args={['#141a28']} />
       <fog attach="fog" args={['#141a28', 40, 95]} />
-      <hemisphereLight args={['#dfe6ff', '#39405a', 1.1]} />
+      {/* 장난감 스타일: 하늘·바닥 반사광을 키워 그림자가 새까맣지 않고 부드럽게, 해는 살짝 따뜻하게 */}
+      <hemisphereLight args={['#e8ecff', '#5b5674', 1.5]} />
       <directionalLight
         position={[14, 26, 10]}
-        intensity={1.8}
+        color="#fff3e2"
+        intensity={1.55}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-28}

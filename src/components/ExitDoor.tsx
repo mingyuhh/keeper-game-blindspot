@@ -19,6 +19,8 @@ import { EXIT, WALL_THICKNESS } from '../game/config';
 import { runtime } from '../game/runtime';
 import type { Venue } from '../game/venues';
 import { applyCctvTint } from '../three/cctvMaterial';
+import { RBox } from './RBox';
+import { toyColor } from '../three/toy';
 
 export const AURA = '#7dffcf'; // 출구 아우라 (주황 감시 구역과 헷갈리지 않는 밝은 민트)
 
@@ -97,9 +99,9 @@ export function ExitDoor({ venue }: { venue: Venue }) {
 
   const m = useMemo(
     () => ({
-      frame: applyCctvTint(new MeshStandardMaterial({ color: '#2a3248', roughness: 0.6 })),
-      panel: applyCctvTint(new MeshStandardMaterial({ color: '#4b5670', roughness: 0.45, metalness: 0.35 })),
-      bar: new MeshStandardMaterial({ color: '#c9d1e6', roughness: 0.3, metalness: 0.6 }),
+      frame: applyCctvTint(new MeshStandardMaterial({ color: toyColor('#2a3248'), roughness: 0.9 })),
+      panel: applyCctvTint(new MeshStandardMaterial({ color: toyColor('#4b5670'), roughness: 0.8 })),
+      bar: new MeshStandardMaterial({ color: '#c9d1e6', roughness: 0.6, metalness: 0.1 }),
       lamp: new MeshStandardMaterial({ color: '#2a0c0c', emissive: '#ff4040', emissiveIntensity: 1.6 }),
       sign: new MeshBasicMaterial({ map: exitSignTex, color: '#59606e', toneMapped: false }),
       curtain: additive(AURA),
@@ -160,20 +162,20 @@ export function ExitDoor({ venue }: { venue: Venue }) {
       {/* 문틀: 기둥 둘 + 위 가로대 */}
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * (W / 2 - POST / 2), (H + 0.2) / 2, -T / 2]} material={m.frame} castShadow>
-          <boxGeometry args={[POST, H + 0.2, T + 0.06]} />
+          <RBox args={[POST, H + 0.2, T + 0.06]} />
         </mesh>
       ))}
       <mesh position={[0, H + 0.1, -T / 2]} material={m.frame} castShadow>
-        <boxGeometry args={[W, 0.2, T + 0.06]} />
+        <RBox args={[W, 0.2, T + 0.06]} />
       </mesh>
       {/* 잠금등: 닫혀 있으면 빨강, 열리면 민트 */}
       <mesh position={[0, H + 0.1, 0.04]} material={m.lamp}>
-        <boxGeometry args={[0.3, 0.08, 0.04]} />
+        <RBox args={[0.3, 0.08, 0.04]} />
       </mesh>
       {/* 비상구 표지 */}
       <group position={[0, H + 0.52, -T / 2]}>
         <mesh material={m.frame}>
-          <boxGeometry args={[1.42, 0.5, 0.12]} />
+          <RBox args={[1.42, 0.5, 0.12]} />
         </mesh>
         <mesh position={[0, 0, 0.065]} material={m.sign}>
           <planeGeometry args={[1.3, 0.4]} />
@@ -188,11 +190,11 @@ export function ExitDoor({ venue }: { venue: Venue }) {
       ).map(([ref, s]) => (
         <group key={s} ref={ref} position={[s * (W / 2 - POST), 0, -T / 2]}>
           <mesh position={[-s * (PANEL_W / 2), H / 2, 0]} material={m.panel} castShadow>
-            <boxGeometry args={[PANEL_W - 0.02, H, 0.06]} />
+            <RBox args={[PANEL_W - 0.02, H, 0.06]} />
           </mesh>
           {/* 미는 손잡이 (안쪽 면) */}
           <mesh position={[-s * (PANEL_W / 2), 1.0, 0.06]} material={m.bar}>
-            <boxGeometry args={[PANEL_W * 0.75, 0.06, 0.05]} />
+            <RBox args={[PANEL_W * 0.75, 0.06, 0.05]} />
           </mesh>
         </group>
       ))}

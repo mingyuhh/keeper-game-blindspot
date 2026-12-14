@@ -7,6 +7,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.12',
+    date: '2026.12.14',
+    items: [
+      '그래픽 스타일 정리: 사실감 대신 장난감 같은 느낌으로 (모서리를 둥글게, 진한 외곽선, 무광 재질)',
+      '색감을 한 톤으로 맞추고 조명을 부드럽게 해 그림자가 덜 새까맣게 보임',
+    ],
+  },
+  {
     version: '1.11',
     date: '2026.12.14',
     items: [

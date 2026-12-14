@@ -1,12 +1,14 @@
 // 매장 렌더링: 바닥·외벽·간판·keeper 배너·집기(진열대, 냉장고, 테이블 등)
-import { useEffect, useMemo } from 'react';
-import { CanvasTexture, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type Texture } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { CanvasTexture, Group, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type Texture } from 'three';
 import { EXIT, WALL_HEIGHT, WALL_THICKNESS } from '../game/config';
 import type { Box, Side, Venue } from '../game/venues';
 import { applyCctvTint, makeFloorTexture } from '../three/cctvMaterial';
 import { skinTexture, type SkinKind } from '../three/fixtureTextures';
+import { toyColor, useOutlines } from '../three/toy';
 import { KEEPER_BANNER_ASPECT, keeperBannerMat } from '../three/keeper';
 import { ExitDoor } from './ExitDoor';
+import { RBox } from './RBox';
 
 type V3 = [number, number, number];
 
@@ -20,14 +22,14 @@ interface MatOpts {
 // 모든 집기 머티리얼은 CCTV 틴트 셰이더를 공유하므로 색·텍스처 조합별로 한 번만 만든다
 const matCache = new Map<string, MeshStandardMaterial>();
 function mat(color: string, o: MatOpts = {}) {
-  const key = `${color}|${o.map?.uuid ?? ''}|${o.emissive ?? 0}|${o.roughness ?? 0.82}|${o.metalness ?? 0}`;
+  const key = `${color}|${o.map?.uuid ?? ''}|${o.emissive ?? 0}|${o.roughness ?? 0.92}|${o.metalness ?? 0}`;
   let m = matCache.get(key);
   if (!m) {
     m = applyCctvTint(
       new MeshStandardMaterial({
-        color: o.map ? '#ffffff' : color,
+        color: o.map ? '#ffffff' : toyColor(color), // 장난감 색감 (텍스처는 그대로)
         map: o.map ?? null,
-        roughness: o.roughness ?? 0.82,
+        roughness: o.roughness ?? 0.92, // 무광
         metalness: o.metalness ?? 0,
         emissive: o.emissive ? '#ffffff' : '#000000',
         emissiveMap: o.emissive ? (o.map ?? null) : null,
@@ -66,7 +68,7 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
     const arr = [0, 1, 2, 3, 4, 5].map((i) => faces[i] ?? plain);
     return (
       <mesh position={[cx, h / 2, cz]} material={arr} castShadow receiveShadow>
-        <boxGeometry args={[w, h, d]} />
+        <RBox args={[w, h, d]} />
       </mesh>
     );
   };
@@ -101,10 +103,10 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
       return (
         <group>
           <mesh position={[cx, (h - 0.06) / 2, cz]} material={mat(shade(b.color, 0.86))} castShadow receiveShadow>
-            <boxGeometry args={[w - 0.08, h - 0.06, d - 0.08]} />
+            <RBox args={[w - 0.08, h - 0.06, d - 0.08]} />
           </mesh>
           <mesh position={[cx, h - 0.03, cz]} material={top} castShadow receiveShadow>
-            <boxGeometry args={[w, 0.06, d]} />
+            <RBox args={[w, 0.06, d]} />
           </mesh>
         </group>
       );
@@ -116,7 +118,7 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
       return (
         <group position={[cx, 0, cz]}>
           <mesh position={[0, h - 0.04, 0]} material={plain} castShadow receiveShadow>
-            <boxGeometry args={[w, 0.08, d]} />
+            <RBox args={[w, 0.08, d]} />
           </mesh>
           {[
             [ix, iz],
@@ -125,7 +127,7 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
             [-ix, -iz],
           ].map(([x, z], i) => (
             <mesh key={i} position={[x, (h - 0.08) / 2, z]} material={leg} castShadow>
-              <boxGeometry args={[0.08, h - 0.08, 0.08]} />
+              <RBox args={[0.08, h - 0.08, 0.08]} />
             </mesh>
           ))}
         </group>
@@ -159,14 +161,14 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
       return (
         <group>
           <mesh position={backPos} material={arm} castShadow receiveShadow>
-            <boxGeometry args={backSize} />
+            <RBox args={backSize} />
           </mesh>
           <mesh position={seatPos} material={plain} castShadow receiveShadow>
-            <boxGeometry args={seatSize} />
+            <RBox args={seatSize} />
           </mesh>
           {arms.map((p, i) => (
             <mesh key={i} position={p} material={arm} castShadow>
-              <boxGeometry args={armSize} />
+              <RBox args={armSize} />
             </mesh>
           ))}
         </group>
@@ -193,11 +195,11 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
       return (
         <group position={[cx, 0, cz]}>
           <mesh position={[0, h - 0.06, 0]} material={plain} castShadow receiveShadow>
-            <boxGeometry args={[w, 0.12, d]} />
+            <RBox args={[w, 0.12, d]} />
           </mesh>
           {[-1, 1].map((s) => (
             <mesh key={s} position={[lx * s, (h - 0.12) / 2, lz * s]} material={leg} castShadow>
-              <boxGeometry args={[alongZ ? w - 0.1 : 0.12, h - 0.12, alongZ ? 0.12 : d - 0.1]} />
+              <RBox args={[alongZ ? w - 0.1 : 0.12, h - 0.12, alongZ ? 0.12 : d - 0.1]} />
             </mesh>
           ))}
         </group>
@@ -209,18 +211,18 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
       return (
         <group position={[cx, 0, cz]}>
           <mesh position={[0, h - 0.03, 0]} material={plain} castShadow receiveShadow>
-            <boxGeometry args={[w, 0.06, d]} />
+            <RBox args={[w, 0.06, d]} />
           </mesh>
           {[-1, 1].map((s) => (
             <mesh key={s} position={[s * (w / 2 - 0.03), (h - 0.06) / 2, 0]} material={panel} castShadow>
-              <boxGeometry args={[0.06, h - 0.06, d]} />
+              <RBox args={[0.06, h - 0.06, d]} />
             </mesh>
           ))}
           <mesh position={[0, (h - 0.06) / 2, 0]} material={panel}>
-            <boxGeometry args={[w - 0.1, h - 0.06, 0.05]} />
+            <RBox args={[w - 0.1, h - 0.06, 0.05]} />
           </mesh>
           <mesh position={[0, h + 0.25, 0]} material={screen} castShadow>
-            <boxGeometry args={[0.6, 0.38, 0.05]} />
+            <RBox args={[0.6, 0.38, 0.05]} />
           </mesh>
         </group>
       );
@@ -243,7 +245,7 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
           </mesh>
           {slabs.map(([x, z, sw, sd], i) => (
             <mesh key={i} position={[x, WALL_HEIGHT / 2, z]} material={wallMat} castShadow receiveShadow>
-              <boxGeometry args={[sw, WALL_HEIGHT, sd]} />
+              <RBox args={[sw, WALL_HEIGHT, sd]} />
             </mesh>
           ))}
         </group>
@@ -285,10 +287,12 @@ export function makeSignTexture(v: Venue) {
 
 export function Arena({ venue }: { venue: Venue }) {
   const half = venue.half;
+  const root = useRef<Group>(null);
+  useOutlines(root, undefined, [venue]);
   const res = useMemo(() => {
     const floorTex = makeFloorTexture(venue);
     const floor = applyCctvTint(new MeshStandardMaterial({ map: floorTex, roughness: 0.9 }));
-    const wall = applyCctvTint(new MeshStandardMaterial({ color: venue.wall, roughness: 0.8 }));
+    const wall = applyCctvTint(new MeshStandardMaterial({ color: toyColor(venue.wall), roughness: 0.92 }));
     const signTex = makeSignTexture(venue);
     const sign = new MeshBasicMaterial({ map: signTex, toneMapped: false });
     return { floorTex, floor, wall, signTex, sign };
@@ -336,7 +340,7 @@ export function Arena({ venue }: { venue: Venue }) {
   const signY = H + 0.35 + signH / 2;
 
   return (
-    <group>
+    <group ref={root}>
       {banners.map((b, i) => (
         <mesh key={`b${i}`} position={b.p} rotation-y={b.r} material={keeperBannerMat}>
           <planeGeometry args={[bw, bh]} />
@@ -351,7 +355,7 @@ export function Arena({ venue }: { venue: Venue }) {
       </mesh>
       {walls.map((w, i) => (
         <mesh key={i} position={w.p} material={res.wall} castShadow receiveShadow>
-          <boxGeometry args={w.s} />
+          <RBox args={w.s} />
         </mesh>
       ))}
 
@@ -361,12 +365,12 @@ export function Arena({ venue }: { venue: Venue }) {
           <planeGeometry args={[signW, signH]} />
         </mesh>
         <mesh position={[0, signY, 0]}>
-          <boxGeometry args={[signW + 0.2, signH + 0.2, 0.1]} />
+          <RBox args={[signW + 0.2, signH + 0.2, 0.1]} />
           <meshStandardMaterial color="#2a3248" roughness={0.6} />
         </mesh>
         {[-1, 1].map((s) => (
           <mesh key={s} position={[s * signW * 0.35, H + 0.2, 0]}>
-            <boxGeometry args={[0.1, 0.4, 0.1]} />
+            <RBox args={[0.1, 0.4, 0.1]} />
             <meshStandardMaterial color="#2a3248" />
           </mesh>
         ))}
