@@ -4,9 +4,9 @@ import { useLayoutEffect, type RefObject } from 'react';
 import { BackSide, Box3, Color, Mesh, MeshBasicMaterial, Object3D, SRGBColorSpace, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-export const OUTLINE_COLOR = '#151b2b'; // 배경(#141a28)과 같은 계열의 진한 남색
-export const OUTLINE = 0.045; // 매장·집기 외곽선 두께 (m). 기본 시점에서 약 2px
-export const OUTLINE_FIGURE = 0.032; // 사람·카메라처럼 작은 것
+export const OUTLINE_COLOR = '#353d54'; // 남색 계열이지만 너무 진하지 않게 (v1.13: #151b2b → 연하게)
+export const OUTLINE = 0.03; // 매장·집기 외곽선 두께 (m). 기본 시점에서 1px 남짓
+export const OUTLINE_FIGURE = 0.022; // 사람·카메라처럼 작은 것
 
 // ---------- 둥근 모서리 상자 ----------
 const boxCache = new Map<string, RoundedBoxGeometry>();
