@@ -327,6 +327,15 @@ kbd {
   border: 1px solid #a78bfa;
   box-shadow: 0 6px 20px rgba(167, 139, 250, 0.35);
 }
+.warn-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #3a2f0a;
+  color: #fff1b8;
+  border: 1px solid #ffe04a;
+  box-shadow: 0 6px 20px rgba(255, 224, 74, 0.3);
+}
 .pill-icon {
   width: 22px;
   height: 22px;

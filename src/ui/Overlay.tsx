@@ -7,7 +7,7 @@ import { DomeIcon } from './DomeIcon';
 import { formatTime } from './format';
 import { ItemGuide } from './ItemGuide';
 import { PatchNotes } from './PatchNotes';
-import { PotionIcon } from './PotionIcon';
+import { ShadowPotionIcon, SpeedPotionIcon } from './PotionIcons';
 
 // 버튼 클릭 후 포커스가 남아 있으면 Space(점프)가 버튼을 다시 누르므로 바로 해제
 const blurAfter = (fn: () => void) => (e: MouseEvent<HTMLButtonElement>) => {
@@ -173,7 +173,10 @@ export function Overlay() {
                   <DomeIcon className="sw-item" /> 모을 CCTV
                 </span>
                 <span>
-                  <PotionIcon className="sw-item" /> 그림자 물약 (3초 숨김)
+                  <ShadowPotionIcon className="sw-item" /> 그림자 물약 (3초 숨김)
+                </span>
+                <span>
+                  <SpeedPotionIcon className="sw-item" /> 스피드 물약 (3초 2배 속도)
                 </span>
                 <span>
                   <i className="sw sw-exit" /> 출구 (다 모으면 열림)

@@ -8,7 +8,7 @@ import { GameController } from './GameController';
 import { Guard } from './Guard';
 import { KeeperItems } from './KeeperItem';
 import { Player } from './Player';
-import { ShadowPotions } from './ShadowPotion';
+import { Potions } from './Potions';
 
 export function Scene() {
   // 매장·난이도가 바뀌면 store 가 runtime 을 다시 만든 뒤 이 값이 바뀌므로, 그에 맞춰 집기·카메라·경비원을 새로 그린다
@@ -48,7 +48,7 @@ export function Scene() {
             <Guard key={g.id} guard={g} />
           ))}
           <KeeperItems />
-          <ShadowPotions />
+          <Potions />
         </group>
         <Player />
       </group>

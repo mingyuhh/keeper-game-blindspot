@@ -28,10 +28,12 @@ export interface HumanoidSource {
   rest?: number; // 1이면 지쳐서 무릎에 손을 짚고 헐떡이는 자세
   cheer?: number; // 1이면 두 팔을 번쩍 들고 흔드는 환호 자세 (탈출 성공 장면)
   shadow?: number; // 1이면 그림자 물약을 먹어 온몸이 검은 그림자처럼 (눈가리개만 보랏빛)
+  speed?: number; // 1이면 스피드 물약을 먹어 신발이 노랗게 빛남
 }
 
 const SHADOW_BODY = new Color('#0b0c14');
 const SHADOW_EYES = new Color('#b9a3ff');
+const SPEED_SHOES = new Color('#ffd21a');
 const BODY_PARTS = ['shirt', 'pants', 'skin', 'shoes', 'hat', 'accent'] as const;
 
 const HIP_Y = 0.89;
@@ -62,7 +64,7 @@ export function Humanoid({
   const kneeR = useRef<Group>(null!);
   const footL = useRef<Group>(null!);
   const footR = useRef<Group>(null!);
-  const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, cheer: 0, shadow: 0, prevFacing: 0, init: false });
+  const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, cheer: 0, shadow: 0, speed: 0, prevFacing: 0, init: false });
 
   const m = useMemo(
     () => ({
@@ -226,6 +228,12 @@ export function Humanoid({
         if (Math.abs(target - a.shadow) < 0.005) a.shadow = target;
         for (const k of BODY_PARTS) m[k].color.copy(base[k]).lerp(SHADOW_BODY, a.shadow);
         m.glow.emissive.copy(base.eyes).lerp(SHADOW_EYES, a.shadow);
+      }
+      const speedTarget = src.speed ?? 0;
+      if (speedTarget !== a.speed) {
+        a.speed += (speedTarget - a.speed) * Math.min(1, dt * 18);
+        if (Math.abs(speedTarget - a.speed) < 0.005) a.speed = speedTarget;
+        m.shoes.emissive.copy(SPEED_SHOES).multiplyScalar(a.speed * 1.2);
       }
       const pulse = src.seen ? 0.5 + 0.5 * Math.sin(t * 22) : 0;
       m.shirt.emissive.setRGB(pulse * 0.9, pulse * 0.08, pulse * 0.08);

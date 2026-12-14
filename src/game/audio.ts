@@ -82,6 +82,15 @@ class Sfx {
     // 그림자가 풀림: 짧게 올라가는 소리
     this.tone(280, 0.16, { type: 'triangle', vol: 0.2, to: 640 });
   }
+  speed() {
+    // 스피드 물약: 빠르게 치고 올라가는 소리
+    this.tone(420, 0.22, { type: 'sawtooth', vol: 0.14, to: 1500 });
+    this.tone(840, 0.18, { type: 'triangle', vol: 0.22, to: 2200, delay: 0.06 });
+  }
+  slowed() {
+    // 스피드가 풀림: 짧게 내려가는 소리
+    this.tone(900, 0.16, { type: 'triangle', vol: 0.18, to: 380 });
+  }
   win() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
       this.tone(f, i === 3 ? 0.5 : 0.18, { type: 'triangle', vol: 0.3, delay: i * 0.11 }),

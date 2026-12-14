@@ -106,6 +106,14 @@ export const SHADOW = {
   color: '#a78bfa', // 물약·빛기둥·HUD 의 보라색
 };
 
+// 스피드 물약: 닿으면 잠깐 이동속도가 빨라진다 (필드에 하나뿐)
+export const SPEED = {
+  count: 1, // 판마다 무작위 자리에 놓는 개수
+  duration: 3, // 효과 시간 (초). 효과 중에 또 먹을 일은 없지만, 먹으면 다시 3초
+  mul: 2, // 이동속도 배수 (경비원 속도는 그대로)
+  color: '#ffe04a', // 물약·빛기둥·HUD 의 노란색
+};
+
 // keeper CCTV 아이템 (모두 모으면 출구가 열림)
 export const ITEM = {
   height: 1.05, // 떠 있는 높이 (중심)

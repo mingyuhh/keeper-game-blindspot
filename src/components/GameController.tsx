@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { sfx } from '../game/audio';
-import { CAMERA, EXIT, SHADOW } from '../game/config';
+import { CAMERA, EXIT, SHADOW, SPEED } from '../game/config';
 import { consumeClick, consumeJump, isDown, pointer } from '../game/input';
 import { moveTo, runtime, tick } from '../game/runtime';
 import { useGame, useHud } from '../game/store';
@@ -111,7 +111,12 @@ export function GameController() {
         const left = runtime.items.length - runtime.itemsTaken;
         game.showToast(`keeper CCTV ${runtime.itemsTaken}/${runtime.items.length}`, `획득! 남은 CCTV ${left}대`);
       }
-      if (ev.potion) {
+      if (ev.speed) {
+        sfx.speed();
+        game.showToast('스피드 물약!', `${SPEED.duration}초 동안 이동속도가 ${SPEED.mul}배가 됩니다`);
+      }
+      if (ev.slowed) sfx.slowed();
+      if (ev.shadow) {
         sfx.shadow();
         game.showToast('그림자 물약!', `${SHADOW.duration}초 동안 CCTV에 찍히지 않고, 경비원이 모두 멈춥니다`);
       }
@@ -232,6 +237,7 @@ export function GameController() {
         nearItem,
         exit,
         hide: runtime.hideLeft,
+        speed: runtime.speedLeft,
       });
     }
   });

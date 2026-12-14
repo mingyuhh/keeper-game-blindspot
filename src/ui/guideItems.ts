@@ -1,10 +1,10 @@
 // 아이템 도감에 실리는 아이템 목록. 새 아이템을 만들면 여기에 한 항목만 추가하면 메인 화면 도감에 나온다.
 // 개수·시간은 게임 설정값을 그대로 써서, 밸런스를 바꿔도 설명이 따라 바뀐다.
 import type { ComponentType } from 'react';
-import { GUARD, SHADOW } from '../game/config';
+import { GUARD, SHADOW, SPEED } from '../game/config';
 import { ITEM_COUNT } from '../game/venues';
 import { DomeIcon } from './DomeIcon';
-import { PotionIcon } from './PotionIcon';
+import { ShadowPotionIcon, SpeedPotionIcon } from './PotionIcons';
 
 /** goal = 모아야 하는 목표, boost = 먹으면 잠깐 도움이 되는 보조 아이템 */
 export type GuideKind = 'goal' | 'boost';
@@ -47,7 +47,7 @@ export const ITEM_GUIDE: GuideItem[] = [
     en: 'SHADOW POTION',
     kind: 'boost',
     count: `판마다 ${SHADOW.count}개 · 무작위 자리`,
-    icon: PotionIcon,
+    icon: ShadowPotionIcon,
     effect: [
       `먹으면 ${SHADOW.duration}초 동안 어떤 CCTV에도 찍히지 않습니다 (추적 CCTV도 놓침)`,
       '그동안 모든 경비원이 그 자리에 멈추고, 몸에 닿아도 잡히지 않습니다',
@@ -55,5 +55,20 @@ export const ITEM_GUIDE: GuideItem[] = [
     ],
     tip: '끝나기 직전에 몸이 깜빡이면 곧 풀립니다. 감시가 촘촘한 길목이나 경비원에게 몰렸을 때 쓰면 좋습니다.',
     since: '1.15',
+  },
+  {
+    id: 'speed-potion',
+    name: '스피드 물약',
+    en: 'SPEED POTION',
+    kind: 'boost',
+    count: `판마다 ${SPEED.count}개뿐 · 무작위 자리`,
+    icon: SpeedPotionIcon,
+    effect: [
+      `먹으면 ${SPEED.duration}초 동안 이동속도가 ${SPEED.mul}배가 됩니다 (경비원 속도는 그대로)`,
+      '효과가 있는 동안 신발이 노랗게 빛나고, 끝나기 직전에 깜빡입니다',
+      '그림자 물약과 함께 먹으면 두 효과가 동시에 적용됩니다',
+    ],
+    tip: '맵에 하나뿐이니, 감시 구역을 빠르게 가로지르거나 경비원을 따돌려야 할 때 쓰세요.',
+    since: '1.17',
   },
 ];
