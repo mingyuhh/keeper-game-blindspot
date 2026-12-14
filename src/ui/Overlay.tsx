@@ -5,9 +5,9 @@ import { DIFFICULTIES, ITEM_COUNT, VENUES, VENUE_ORDER, type Difficulty, type Ve
 import { keeperLogoUrl } from '../three/keeper';
 import { DomeIcon } from './DomeIcon';
 import { formatTime } from './format';
+import { ITEM_GUIDE } from './guideItems';
 import { ItemGuide } from './ItemGuide';
 import { PatchNotes } from './PatchNotes';
-import { ShadowPotionIcon, SpeedPotionIcon } from './PotionIcons';
 
 // 버튼 클릭 후 포커스가 남아 있으면 Space(점프)가 버튼을 다시 누르므로 바로 해제
 const blurAfter = (fn: () => void) => (e: MouseEvent<HTMLButtonElement>) => {
@@ -170,17 +170,17 @@ export function Overlay() {
                   <i className="sw sw-guard" /> 경비원
                 </span>
                 <span>
-                  <DomeIcon className="sw-item" /> 모을 CCTV
-                </span>
-                <span>
-                  <ShadowPotionIcon className="sw-item" /> 그림자 물약 (3초 숨김)
-                </span>
-                <span>
-                  <SpeedPotionIcon className="sw-item" /> 스피드 물약 (3초 2배 속도)
-                </span>
-                <span>
                   <i className="sw sw-exit" /> 출구 (다 모으면 열림)
                 </span>
+                {/* 아이템은 늘어날 수 있어 범례에 하나씩 적지 않고 도감으로 안내한다 */}
+                <button className="legend-guide" onClick={blurAfter(() => setGuideOpen(true))}>
+                  <span className="legend-guide-icons" aria-hidden="true">
+                    {ITEM_GUIDE.slice(0, 4).map((it) => (
+                      <it.icon key={it.id} className="sw-item" />
+                    ))}
+                  </span>
+                  아이템 {ITEM_GUIDE.length}종 · 도감에서 보기 ›
+                </button>
               </div>
               <Controls />
             </div>

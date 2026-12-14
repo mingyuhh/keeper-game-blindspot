@@ -967,6 +967,33 @@ kbd {
   margin: -3px 0;
   object-fit: contain;
 }
+.legend-guide {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 2px 12px 2px 8px;
+  border: 1px dashed rgba(167, 139, 250, 0.6);
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.08);
+  color: var(--ink);
+  font: 600 14px var(--body);
+  cursor: pointer;
+}
+.legend-guide:hover {
+  background: rgba(167, 139, 250, 0.18);
+}
+.legend-guide:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.legend-guide-icons {
+  display: inline-flex;
+}
+.legend-guide-icons > * + * {
+  margin-left: -5px; /* 아이콘을 살짝 겹쳐 묶음처럼 */
+}
 .sw-exit {
   background: var(--aura);
   box-shadow: 0 0 8px 2px rgba(125, 255, 207, 0.55);

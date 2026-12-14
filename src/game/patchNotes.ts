@@ -7,6 +7,11 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.18',
+    date: '2026.12.14',
+    items: ['메인 화면 범례 정리: 아이템은 하나씩 적지 않고 「아이템 N종 · 도감에서 보기」 버튼으로 안내'],
+  },
+  {
     version: '1.17',
     date: '2026.12.14',
     items: [
