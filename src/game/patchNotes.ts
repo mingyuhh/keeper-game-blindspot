@@ -7,6 +7,11 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.14',
+    date: '2026.12.14',
+    items: ['외곽선을 없애고 둥근 모서리·무광 재질만 남겨 점토 인형처럼 부드럽게'],
+  },
+  {
     version: '1.13',
     date: '2026.12.14',
     items: ['외곽선을 연하게: 색을 덜 진하게, 굵기를 약 2/3로'],

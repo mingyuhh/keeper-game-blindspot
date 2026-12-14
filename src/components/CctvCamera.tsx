@@ -11,7 +11,6 @@ import type { CamState } from '../game/runtime';
 import { CONE_GEOMETRY, createConeMaterial } from '../three/cctvMaterial';
 import { KEEPER_LABEL_ASPECT, keeperLabelMat } from '../three/keeper';
 import { RBox } from './RBox';
-import { OUTLINE_FIGURE, useOutlines } from '../three/toy';
 
 const DOWN = new Vector3(0, -1, 0);
 const tmp = new Vector3();
@@ -32,8 +31,6 @@ export function CctvCamera({ cam }: { cam: CamState }) {
   const d = cam.def;
   const base = d.kind === 'tracker' ? TRACK_COLOR : ZONE_COLOR;
   const hotC = d.kind === 'tracker' ? TRACK_HOT_COLOR : ZONE_HOT_COLOR;
-  const root = useRef<Group>(null);
-  useOutlines(root, OUTLINE_FIGURE);
   const head = useRef<Group>(null!);
   const lens = useRef<Group>(null);
   const cone = useRef<Mesh>(null!);
@@ -241,7 +238,7 @@ export function CctvCamera({ cam }: { cam: CamState }) {
   })();
 
   return (
-    <group ref={root}>
+    <>
       {mount}
       <group ref={head}>{body}</group>
       {d.kind === 'tracker' && (
@@ -250,6 +247,6 @@ export function CctvCamera({ cam }: { cam: CamState }) {
         </mesh>
       )}
       <mesh ref={cone} geometry={CONE_GEOMETRY} material={coneMat} frustumCulled={false} renderOrder={2} />
-    </group>
+    </>
   );
 }

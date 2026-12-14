@@ -1,11 +1,11 @@
 // 매장 렌더링: 바닥·외벽·간판·keeper 배너·집기(진열대, 냉장고, 테이블 등)
-import { useEffect, useMemo, useRef } from 'react';
-import { CanvasTexture, Group, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type Texture } from 'three';
+import { useEffect, useMemo } from 'react';
+import { CanvasTexture, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type Texture } from 'three';
 import { EXIT, WALL_HEIGHT, WALL_THICKNESS } from '../game/config';
 import type { Box, Side, Venue } from '../game/venues';
 import { applyCctvTint, makeFloorTexture } from '../three/cctvMaterial';
 import { skinTexture, type SkinKind } from '../three/fixtureTextures';
-import { toyColor, useOutlines } from '../three/toy';
+import { toyColor } from '../three/toy';
 import { KEEPER_BANNER_ASPECT, keeperBannerMat } from '../three/keeper';
 import { ExitDoor } from './ExitDoor';
 import { RBox } from './RBox';
@@ -287,8 +287,6 @@ export function makeSignTexture(v: Venue) {
 
 export function Arena({ venue }: { venue: Venue }) {
   const half = venue.half;
-  const root = useRef<Group>(null);
-  useOutlines(root, undefined, [venue]);
   const res = useMemo(() => {
     const floorTex = makeFloorTexture(venue);
     const floor = applyCctvTint(new MeshStandardMaterial({ map: floorTex, roughness: 0.9 }));
@@ -340,7 +338,7 @@ export function Arena({ venue }: { venue: Venue }) {
   const signY = H + 0.35 + signH / 2;
 
   return (
-    <group ref={root}>
+    <group>
       {banners.map((b, i) => (
         <mesh key={`b${i}`} position={b.p} rotation-y={b.r} material={keeperBannerMat}>
           <planeGeometry args={[bw, bh]} />

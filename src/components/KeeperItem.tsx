@@ -16,7 +16,6 @@ import {
 } from 'three';
 import { ITEM, KEEPER_ORANGE } from '../game/config';
 import { runtime, type ItemState } from '../game/runtime';
-import { OUTLINE_FIGURE, useOutlines } from '../three/toy';
 
 const POP = 0.45; // 주운 뒤 사라지는 시간
 
@@ -99,10 +98,8 @@ const floorRingMat = new MeshBasicMaterial({
 
 /** 돔 카메라 본체 (원점 = 하우징 중심, 지름 약 0.6m) */
 export function DomeCamera() {
-  const root = useRef<Group>(null);
-  useOutlines(root, OUTLINE_FIGURE);
   return (
-    <group ref={root}>
+    <group>
       {/* 윗 하우징: 옆면에 keeper 글씨 */}
       <mesh castShadow position={[0, 0.06, 0]} material={[sideMat, white, white]}>
         <cylinderGeometry args={[0.27, 0.3, 0.17, 48]} />

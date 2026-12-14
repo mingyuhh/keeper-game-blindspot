@@ -27,7 +27,7 @@ import { Humanoid } from './Humanoid';
 import { DomeCamera } from './KeeperItem';
 import { THIEF } from './Player';
 import { RBox } from './RBox';
-import { toyColor, useOutlines } from '../three/toy';
+import { toyColor } from '../three/toy';
 
 const FACADE_Z = -3.6; // 가게 앞면 (여기에 출구 문간)
 const WALK_Y = 0.08; // 보도 윗면 (주인공이 서는 높이)
@@ -90,8 +90,6 @@ export function Celebration({ venue }: { venue: Venue }) {
   const domes = useRef<Group[]>([]);
   const confetti = useRef<InstancedMesh>(null!);
   const glow = useRef<Mesh>(null!);
-  const root = useRef<Group>(null);
-  useOutlines(root, undefined, [venue]);
   const body = useMemo(() => createPlayer(), []);
 
   const res = useMemo(() => {
@@ -236,7 +234,7 @@ export function Celebration({ venue }: { venue: Venue }) {
 
   const bannerH = 1.4;
   return (
-    <group ref={root}>
+    <group>
       {/* 길바닥·보도·연석 */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[80, 80]} />

@@ -8,7 +8,7 @@ import { Group, MeshStandardMaterial } from 'three';
 import { KEEPER_ORANGE } from '../game/config';
 import type { PlayerState } from '../game/physics';
 import { KEEPER_LABEL_ASPECT, keeperLabelMat } from '../three/keeper';
-import { OUTLINE_FIGURE, toyColor, useOutlines } from '../three/toy';
+import { toyColor } from '../three/toy';
 import { RBox } from './RBox';
 
 export interface HumanoidLook {
@@ -58,7 +58,6 @@ export function Humanoid({
   const footL = useRef<Group>(null!);
   const footR = useRef<Group>(null!);
   const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, cheer: 0, prevFacing: 0, init: false });
-  useOutlines(root, OUTLINE_FIGURE);
 
   const m = useMemo(
     () => ({
