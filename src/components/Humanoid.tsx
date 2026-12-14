@@ -4,7 +4,7 @@
 //  보폭 위상에 맞춰 몸이 두 번 오르내리고, 상체는 앞으로 기울며 어깨가 살짝 비틀린다.
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
-import { Group, MeshStandardMaterial } from 'three';
+import { Color, Group, MeshStandardMaterial } from 'three';
 import { KEEPER_ORANGE } from '../game/config';
 import type { PlayerState } from '../game/physics';
 import { KEEPER_LABEL_ASPECT, keeperLabelMat } from '../three/keeper';
@@ -27,7 +27,12 @@ export interface HumanoidSource {
   seen?: boolean; // 감시 구역 안이면 몸이 빨갛게 깜빡임
   rest?: number; // 1이면 지쳐서 무릎에 손을 짚고 헐떡이는 자세
   cheer?: number; // 1이면 두 팔을 번쩍 들고 흔드는 환호 자세 (탈출 성공 장면)
+  shadow?: number; // 1이면 그림자 물약을 먹어 온몸이 검은 그림자처럼 (눈가리개만 보랏빛)
 }
+
+const SHADOW_BODY = new Color('#0b0c14');
+const SHADOW_EYES = new Color('#b9a3ff');
+const BODY_PARTS = ['shirt', 'pants', 'skin', 'shoes', 'hat', 'accent'] as const;
 
 const HIP_Y = 0.89;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -57,7 +62,7 @@ export function Humanoid({
   const kneeR = useRef<Group>(null!);
   const footL = useRef<Group>(null!);
   const footR = useRef<Group>(null!);
-  const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, cheer: 0, prevFacing: 0, init: false });
+  const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, cheer: 0, shadow: 0, prevFacing: 0, init: false });
 
   const m = useMemo(
     () => ({
@@ -76,6 +81,14 @@ export function Humanoid({
           : new MeshStandardMaterial({ color: '#1b2030', emissive: '#6fe3ff', emissiveIntensity: 0.7, roughness: 0.3 }),
     }),
     [look],
+  );
+  // 그림자 상태에서 원래 색으로 돌아오기 위한 기준 색
+  const base = useMemo(
+    () => ({
+      ...Object.fromEntries(BODY_PARTS.map((k) => [k, m[k].color.clone()])),
+      eyes: m.glow.emissive.clone(),
+    }) as Record<(typeof BODY_PARTS)[number] | 'eyes', Color>,
+    [m],
   );
 
   useFrame((state, delta) => {
@@ -207,6 +220,13 @@ export function Humanoid({
     head.current.rotation.set(-lean * 0.6, -twist * 0.7, 0);
 
     if (look.kind === 'thief') {
+      const target = src.shadow ?? 0;
+      if (target !== a.shadow) {
+        a.shadow += (target - a.shadow) * Math.min(1, dt * 18);
+        if (Math.abs(target - a.shadow) < 0.005) a.shadow = target;
+        for (const k of BODY_PARTS) m[k].color.copy(base[k]).lerp(SHADOW_BODY, a.shadow);
+        m.glow.emissive.copy(base.eyes).lerp(SHADOW_EYES, a.shadow);
+      }
       const pulse = src.seen ? 0.5 + 0.5 * Math.sin(t * 22) : 0;
       m.shirt.emissive.setRGB(pulse * 0.9, pulse * 0.08, pulse * 0.08);
     }

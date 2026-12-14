@@ -198,6 +198,13 @@ kbd {
 .hud-alert.is-seen {
   border-color: rgba(255, 107, 107, 0.55);
 }
+.hud-alert.is-shadow {
+  border-color: rgba(167, 139, 250, 0.7);
+}
+.hud-alert.is-shadow .hud-alert-head {
+  color: #c9b6ff;
+  font-weight: 600;
+}
 .hud-alert.is-seen .hud-alert-head {
   color: var(--hot);
   font-weight: 600;
@@ -220,6 +227,14 @@ kbd {
   inset: 0;
   background: radial-gradient(ellipse at center, transparent 50%, rgba(255, 70, 70, 0.5) 100%);
   transition: opacity 0.12s linear;
+}
+/* 그림자 물약을 먹은 동안 화면 가장자리가 보랏빛 어둠으로 */
+.shadow-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(58, 32, 128, 0.55) 100%);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
 }
 
 .hud-help {
@@ -302,6 +317,20 @@ kbd {
   font-size: 15px;
   white-space: nowrap;
   box-shadow: 0 6px 20px rgba(255, 92, 0, 0.35);
+}
+.warn-shadow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #241a45;
+  color: #e4dcff;
+  border: 1px solid #a78bfa;
+  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.35);
+}
+.pill-icon {
+  width: 22px;
+  height: 22px;
+  margin: -4px 0 -4px -4px;
 }
 .warn-track {
   background: #2c161b;

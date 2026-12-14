@@ -13,6 +13,7 @@ import {
   MAX_SPEED_MUL,
   MOVE,
   PLAYER,
+  SHADOW,
   SPEED_PER_LEVEL,
   TRACKER,
 } from './config';
@@ -92,6 +93,7 @@ const ALERT_LINES = ['저기다! CCTV에 찍혔어!', 'keeper 알림 떴다!', '
 const TIRED_LINES = ['헉… 헉… 잠깐만…', '숨 좀 돌리고…', '너무 빨라… 헉헉'];
 const RESUME_LINES = ['다시 간다!', '이제 쉬었다!', '기다려라!'];
 const STOLEN_LINES = ['CCTV 내려놔!', '그거 우리 매장 거야!', 'keeper 카메라 돌려줘!']; // CCTV를 하나라도 주운 뒤
+const LOST_LINES = ['어? 어디 갔지?', '방금 여기 있었는데…', '사라졌어!', '뭐야, 안 보여!']; // 그림자 물약을 먹은 순간
 
 /** 주인공이 CCTV를 주운 뒤엔 쫓으며 하는 말에 '도둑' 대사가 섞인다 */
 const chaseLines = () => (runtime.itemsTaken > 0 && Math.random() < 0.4 ? STOLEN_LINES : CHASE_LINES);
@@ -168,6 +170,8 @@ export const runtime = {
   guards: [] as GuardState[],
   items: [] as ItemState[],
   itemsTaken: 0,
+  potions: [] as ItemState[], // 그림자 물약 (모으기 목표가 아닌 보조 아이템)
+  hideLeft: 0, // 그림자 상태 남은 시간 (0보다 크면 CCTV에 안 찍히고 경비원이 멈춤)
   exitOpen: false, // keeper CCTV 를 모두 모아 출구가 열렸는지
   exitAt: 0, // 출구가 열린 clock (문 여는 연출용)
   escapeT: 0, // 탈출한 뒤 지난 시간 (페이드·성공 장면 진행)
@@ -228,7 +232,12 @@ function poseTracker(c: CamState, dt: number, speedMul: number, playing: boolean
   const inPan = Math.abs(angleDiff(Math.atan2(dx, dz), d.baseYaw)) <= d.amp;
   chest.set(p.x, p.y + 1.0, p.z);
   const visible =
-    playing && c.status === 'active' && inPan && hd < reach + 4 && !lineBlocked(c.pos, chest, runtime.occluders);
+    playing &&
+    runtime.hideLeft <= 0 && // 그림자 상태면 추적 CCTV 도 놓친다
+    c.status === 'active' &&
+    inPan &&
+    hd < reach + 4 &&
+    !lineBlocked(c.pos, chest, runtime.occluders);
   if (visible) {
     if (!c.tracking) c.react = TRACKER.reaction; // 새로 발견: 잠깐 멈칫한 뒤 따라온다
     const k = Math.min(1, reach / Math.max(hd, 1e-3));
@@ -392,6 +401,7 @@ export function loadVenue(id: VenueId, difficulty: Difficulty) {
   runtime.venue = v;
   runtime.difficulty = difficulty;
   runtime.items = Array.from({ length: ITEM_COUNT }, (_, i) => ({ id: i, x: 0, z: 0, taken: false, takenAt: 0 }));
+  runtime.potions = Array.from({ length: SHADOW.count }, (_, i) => ({ id: i, x: 0, z: 0, taken: false, takenAt: 0 }));
   runtime.boxes = v.boxes;
   runtime.occluders = v.boxes.filter((b) => b.occludes);
   const slots = diff.trackers ? [...v.cams, ...v.trackers] : v.cams;
@@ -403,9 +413,10 @@ export function loadVenue(id: VenueId, difficulty: Difficulty) {
 }
 
 /**
- * keeper CCTV 를 판마다 무작위 자리에 놓는다.
+ * keeper CCTV 와 그림자 물약을 판마다 무작위 자리에 놓는다.
  * 주인공이 걸어서 닿는 빈 바닥 중 출발점·경비원 출동 지점에서 떨어진 곳을 고르고,
- * 한쪽에 몰리지 않게 서로 간격을 매장 크기에 맞춰 띄운다 (10곳을 못 채우면 간격을 조금씩 줄여 다시 뽑음).
+ * 한쪽에 몰리지 않게 서로 간격을 매장 크기에 맞춰 띄운다 (다 못 채우면 간격을 조금씩 줄여 다시 뽑음).
+ * 물약도 같은 간격으로 함께 뽑아 CCTV 와 겹치지 않는다.
  */
 function placeItems() {
   const v = runtime.venue;
@@ -415,8 +426,9 @@ function placeItems() {
       Math.hypot(c.x - sx, c.z - sz) >= ITEM.spawnGap &&
       v.guardSpawns.every(([gx, gz]) => Math.hypot(c.x - gx, c.z - gz) >= ITEM.guardGap),
   );
+  const all = [...runtime.items, ...runtime.potions];
   let picked: { x: number; z: number }[] = [];
-  for (let gap = v.half * 0.4; gap > 0.5 && picked.length < runtime.items.length; gap *= 0.85) {
+  for (let gap = v.half * 0.4; gap > 0.5 && picked.length < all.length; gap *= 0.85) {
     // 섞기 (Fisher–Yates)
     for (let i = cells.length - 1; i > 0; i--) {
       const k = Math.floor(Math.random() * (i + 1));
@@ -425,10 +437,10 @@ function placeItems() {
     picked = [];
     for (const c of cells) {
       if (picked.every((p) => Math.hypot(p.x - c.x, p.z - c.z) >= gap)) picked.push(c);
-      if (picked.length === runtime.items.length) break;
+      if (picked.length === all.length) break;
     }
   }
-  runtime.items.forEach((it, i) => {
+  all.forEach((it, i) => {
     const c = picked[i] ?? cells[i] ?? { x: sx, z: sz - ITEM.spawnGap };
     // 격자 중심에서 살짝 흩뜨려 줄 맞춘 느낌을 없앤다
     it.x = c.x + (Math.random() - 0.5) * 0.4;
@@ -454,6 +466,7 @@ export function resetRun() {
   runtime.exitOpen = false;
   runtime.exitAt = 0;
   runtime.escapeT = 0;
+  runtime.hideLeft = 0;
   placeItems();
   for (const c of runtime.cams) {
     const on = c.def.level <= 1;
@@ -508,6 +521,8 @@ export interface TickEvents {
   landed: number;
   caught: CaughtBy | null;
   picked: number; // 이번 프레임에 주운 keeper CCTV 수
+  potion: boolean; // 그림자 물약을 먹음
+  unhidden: boolean; // 그림자 상태가 풀림
   opened: boolean; // 마지막 CCTV 를 주워 출구가 열림
   escaped: boolean; // 열린 출구로 나감 (승리)
 }
@@ -516,6 +531,7 @@ const feet = new Vector3();
 
 function updateGuards(dt: number, playing: boolean, ev: TickEvents) {
   const p = runtime.player;
+  const hidden = runtime.hideLeft > 0;
   const alerted = runtime.sinceSeen < GUARD.alertMemory;
   const speed = Math.min(GUARD.maxSpeed, GUARD.baseSpeed + GUARD.speedPerLevel * (runtime.level - 1));
 
@@ -550,6 +566,16 @@ function updateGuards(dt: number, playing: boolean, ev: TickEvents) {
     const b = g.body;
     g.speechLeft -= dt;
     if (g.speechLeft <= 0) g.speech = null;
+
+    // 그림자 물약: 주인공을 놓쳐 그 자리에 얼어붙는다 (뛴 시간·쉬는 시간도 멈춤). 풀리면 곧바로 다시 길을 찾는다
+    if (hidden) {
+      b.vel.x = 0;
+      b.vel.z = 0;
+      g.alerted = false;
+      g.repath = 0;
+      stepPlayer(b, 0, 0, false, dt, runtime.boxes, NO_CIRCLES, speed);
+      continue;
+    }
 
     // 체력: 18초 뛰면 5초 쉰다
     if (g.restLeft > 0) {
@@ -645,14 +671,15 @@ function updateGuards(dt: number, playing: boolean, ev: TickEvents) {
     }
   }
 
-  // 체포 판정 (상자 위 한가운데에 올라서 있으면 손이 닿지 않음). 쉬는 경비원은 잡지 못하고 몸으로 길만 막는다
+  // 체포 판정 (상자 위 한가운데에 올라서 있으면 손이 닿지 않음).
+  // 쉬는 경비원과 그림자 상태에서 멈춘 경비원은 잡지 못하고 몸으로 길만 막는다
   if (playing) {
     for (const g of active) {
       const dx = p.pos.x - g.body.pos.x;
       const dz = p.pos.z - g.body.pos.z;
       const d = Math.hypot(dx, dz);
       const reachable = p.pos.y - g.body.pos.y < 1.05;
-      if (g.restLeft > 0) {
+      if (g.restLeft > 0 || hidden) {
         const min = GUARD.radius * 2;
         if (reachable && d < min && d > 1e-4) {
           p.pos.x += (dx / d) * (min - d);
@@ -715,6 +742,8 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
     landed: 0,
     caught: null,
     picked: 0,
+    potion: false,
+    unhidden: false,
     opened: false,
     escaped: false,
   };
@@ -723,6 +752,10 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
 
   if (playing) {
     runtime.time += dt;
+    if (runtime.hideLeft > 0) {
+      runtime.hideLeft = Math.max(0, runtime.hideLeft - dt);
+      if (runtime.hideLeft === 0) ev.unhidden = true;
+    }
     const lvl = 1 + Math.floor(runtime.time / LEVEL_DURATION);
     if (lvl > runtime.level) {
       runtime.level = lvl;
@@ -773,19 +806,28 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
     P.facing = lerpAngle(P.facing, Math.atan2(P.vel.x, P.vel.z), 1 - Math.exp(-PLAYER.faceTurn * dt));
   }
 
-  // keeper CCTV 아이템: 주인공 몸에 닿으면 자동 획득 (점프 중에도)
+  // keeper CCTV·그림자 물약: 주인공 몸에 닿으면 자동 획득 (점프 중에도)
   if (playing) {
+    const touching = (it: ItemState) =>
+      !it.taken &&
+      Math.hypot(P.pos.x - it.x, P.pos.z - it.z) < ITEM.pickupRadius &&
+      Math.abs(P.pos.y + PLAYER.height * 0.5 - ITEM.height) < PLAYER.height * 0.5 + 0.4;
     for (const it of runtime.items) {
-      if (it.taken) continue;
-      const near = Math.hypot(P.pos.x - it.x, P.pos.z - it.z) < ITEM.pickupRadius;
-      const reach = Math.abs(P.pos.y + PLAYER.height * 0.5 - ITEM.height) < PLAYER.height * 0.5 + 0.4;
-      if (near && reach) {
-        it.taken = true;
-        it.takenAt = runtime.clock;
-        runtime.itemsTaken++;
-        ev.picked++;
-      }
+      if (!touching(it)) continue;
+      it.taken = true;
+      it.takenAt = runtime.clock;
+      runtime.itemsTaken++;
+      ev.picked++;
     }
+    for (const it of runtime.potions) {
+      if (!touching(it)) continue;
+      it.taken = true;
+      it.takenAt = runtime.clock;
+      runtime.hideLeft = SHADOW.duration; // 숨은 채로 또 먹으면 다시 3초
+      ev.potion = true;
+      ev.unhidden = false;
+    }
+    if (ev.potion) for (const g of runtime.guards) if (g.status === 'active') say(g, LOST_LINES);
     if (ev.picked && !runtime.exitOpen && runtime.itemsTaken >= runtime.items.length) {
       runtime.exitOpen = true;
       runtime.exitAt = runtime.clock;
@@ -798,11 +840,12 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
   const speedMul = Math.min(MAX_SPEED_MUL, 1 + SPEED_PER_LEVEL * (runtime.level - 1));
   for (const c of runtime.cams) poseCam(c, dt, speedMul, runtime.level, playing);
 
-  // 감지 판정: 주인공 발밑 한 점이 감시 구역 안이면 '보이는' 것
+  // 감지 판정: 주인공 발밑 한 점이 감시 구역 안이면 '보이는' 것 (그림자 상태면 어디서도 안 보임)
   feet.set(P.pos.x, P.pos.y + 0.05, P.pos.z);
+  const hidden = runtime.hideLeft > 0;
   let seen = 0;
   for (const c of runtime.cams) {
-    c.seeing = playing && c.status === 'active' && camSees(c, feet, runtime.occluders);
+    c.seeing = playing && !hidden && c.status === 'active' && camSees(c, feet, runtime.occluders);
     if (c.seeing) seen++;
   }
   runtime.seenCount = seen;

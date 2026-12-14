@@ -19,7 +19,7 @@ import { runtime, type ItemState } from '../game/runtime';
 
 const POP = 0.45; // 주운 뒤 사라지는 시간
 
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
+export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -52,9 +52,9 @@ const glowTex = canvasTex(128, 128, (g) => {
 
 // 빛기둥: 아이템 바로 위에서 시작해 위로 갈수록 사라짐 (캔버스 위쪽 = 기둥 위쪽).
 // 아이템을 감싸지 않게 해서 흰 하우징·검은 돔 색이 주황으로 물들지 않도록 한다.
-const BEAM_BOTTOM = ITEM.height + 0.5;
-const BEAM_HEIGHT = 7;
-const beamTex = canvasTex(4, 128, (g) => {
+export const BEAM_BOTTOM = ITEM.height + 0.5;
+export const BEAM_HEIGHT = 7;
+export const beamTex = canvasTex(4, 128, (g) => {
   const l = g.createLinearGradient(0, 0, 0, 128);
   l.addColorStop(0, 'rgba(255,255,255,0)');
   l.addColorStop(0.7, 'rgba(255,255,255,0.55)');

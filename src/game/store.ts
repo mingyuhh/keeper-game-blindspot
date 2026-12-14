@@ -204,6 +204,7 @@ interface HudState {
   nearItem: { dist: number; where: string } | null;
   /** 출구가 열렸을 때 출구까지 거리와 방향 */
   exit: { dist: number; where: string } | null;
+  hide: number; // 그림자 물약 남은 시간 (초)
 }
 
 export const useHud = create<HudState>()(() => ({
@@ -220,4 +221,5 @@ export const useHud = create<HudState>()(() => ({
   items: 0,
   nearItem: null,
   exit: null,
+  hide: 0,
 }));

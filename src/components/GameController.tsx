@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { sfx } from '../game/audio';
-import { CAMERA, EXIT } from '../game/config';
+import { CAMERA, EXIT, SHADOW } from '../game/config';
 import { consumeClick, consumeJump, isDown, pointer } from '../game/input';
 import { moveTo, runtime, tick } from '../game/runtime';
 import { useGame, useHud } from '../game/store';
@@ -111,6 +111,11 @@ export function GameController() {
         const left = runtime.items.length - runtime.itemsTaken;
         game.showToast(`keeper CCTV ${runtime.itemsTaken}/${runtime.items.length}`, `획득! 남은 CCTV ${left}대`);
       }
+      if (ev.potion) {
+        sfx.shadow();
+        game.showToast('그림자 물약!', `${SHADOW.duration}초 동안 CCTV에 찍히지 않고, 경비원이 모두 멈춥니다`);
+      }
+      if (ev.unhidden) sfx.unshadow();
       if (ev.opened) {
         sfx.win();
         game.showCaption('CCTV를 다 모았습니다. 출구를 찾아 탈출하세요!');
@@ -191,7 +196,7 @@ export function GameController() {
       hudTimer.current = 1 / 30;
       let near: { dist: number; where: string } | null = null;
       for (const g of runtime.guards) {
-        if (g.status !== 'active' || g.restLeft > 0) continue; // 쉬는 경비원은 경고하지 않음
+        if (g.status !== 'active' || g.restLeft > 0 || runtime.hideLeft > 0) continue; // 쉬거나 그림자 상태로 멈춘 경비원은 경고하지 않음
         const dx = g.body.pos.x - p.pos.x;
         const dz = g.body.pos.z - p.pos.z;
         const d = Math.hypot(dx, dz);
@@ -226,6 +231,7 @@ export function GameController() {
         items: runtime.itemsTaken,
         nearItem,
         exit,
+        hide: runtime.hideLeft,
       });
     }
   });

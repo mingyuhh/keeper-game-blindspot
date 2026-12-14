@@ -73,6 +73,15 @@ class Sfx {
     this.tone(988, 0.12, { type: 'triangle', vol: 0.3 });
     this.tone(1480, 0.2, { type: 'triangle', vol: 0.3, delay: 0.07 });
   }
+  shadow() {
+    // 그림자 물약: 스르륵 가라앉는 소리
+    this.tone(1100, 0.4, { type: 'sine', vol: 0.26, to: 160 });
+    this.tone(1650, 0.3, { type: 'triangle', vol: 0.12, to: 260, delay: 0.05 });
+  }
+  unshadow() {
+    // 그림자가 풀림: 짧게 올라가는 소리
+    this.tone(280, 0.16, { type: 'triangle', vol: 0.2, to: 640 });
+  }
   win() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
       this.tone(f, i === 3 ? 0.5 : 0.18, { type: 'triangle', vol: 0.3, delay: i * 0.11 }),

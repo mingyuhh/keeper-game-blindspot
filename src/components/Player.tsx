@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Mesh, MeshBasicMaterial } from 'three';
-import { PLAYER } from '../game/config';
+import { PLAYER, SHADOW } from '../game/config';
 import { runtime } from '../game/runtime';
 import { Humanoid, type HumanoidLook } from './Humanoid';
 
@@ -15,7 +15,14 @@ export const THIEF: HumanoidLook = {
   runSpeed: PLAYER.speed,
 };
 
-const source = () => ({ body: runtime.player, visible: true, seen: runtime.seenCount > 0 });
+/** 그림자 물약 효과: 숨는 동안 1, 끝나기 직전엔 깜빡여 곧 풀린다는 걸 알린다 */
+function shadowAmount() {
+  const h = runtime.hideLeft;
+  if (h <= 0) return 0;
+  return h < SHADOW.blink && Math.sin(runtime.clock * 30) < 0 ? 0.3 : 1;
+}
+
+const source = () => ({ body: runtime.player, visible: true, seen: runtime.seenCount > 0, shadow: shadowAmount() });
 
 export function Player() {
   const ring = useRef<Mesh>(null!);
@@ -38,7 +45,7 @@ export function Player() {
     const seen = runtime.seenCount > 0;
     // 발밑 표시 링: 감지 판정 기준점(발밑 중심)을 보여준다
     ring.current.position.set(p.pos.x, p.groundY + 0.03, p.pos.z);
-    ringMat.color.set(seen ? '#ff6b6b' : '#ffffff');
+    ringMat.color.set(seen ? '#ff6b6b' : runtime.hideLeft > 0 ? SHADOW.color : '#ffffff');
     ring.current.scale.setScalar(1 + (seen ? 0.12 * Math.sin(t * 22) : 0));
 
     // 클릭한 목표 지점: 찍는 순간 크게 나타났다가 줄어들고, 도착하면 사라진다

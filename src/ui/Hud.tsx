@@ -3,6 +3,7 @@ import { useGame, useHud } from '../game/store';
 import { DIFFICULTIES, ITEM_COUNT, VENUES } from '../game/venues';
 import { DomeIcon } from './DomeIcon';
 import { formatTime } from './format';
+import { PotionIcon } from './PotionIcon';
 
 function Toast() {
   const toast = useGame((s) => s.toast);
@@ -32,6 +33,7 @@ export function Hud() {
   const items = useHud((s) => s.items);
   const nearItem = useHud((s) => s.nearItem);
   const exit = useHud((s) => s.exit);
+  const hide = useHud((s) => s.hide);
   const celebrate = useGame((s) => s.celebrate);
   const diff = DIFFICULTIES[difficulty];
 
@@ -43,6 +45,7 @@ export function Hud() {
   return (
     <div className="hud">
       <div className="vignette" style={{ opacity: vignette }} />
+      <div className="shadow-veil" style={{ opacity: hide > 0 ? 1 : 0 }} />
 
       <div className="hud-panel hud-time">
         <span className="hud-label">경과 시간</span>
@@ -98,6 +101,12 @@ export function Hud() {
       </div>
 
       <div className="hud-warns">
+        {hide > 0 && (
+          <div className="warn-pill warn-shadow">
+            <PotionIcon className="pill-icon" />
+            그림자 {hide.toFixed(1)}초 · CCTV·경비원이 못 봅니다
+          </div>
+        )}
         {tracking && <div className="warn-pill warn-track">추적 CCTV가 따라오는 중 · 멈추지 마세요</div>}
         {nearGuard && (
           <div className={`warn-pill${nearGuard.dist < 4 ? ' is-close' : ''}`}>
@@ -106,9 +115,9 @@ export function Hud() {
         )}
       </div>
 
-      <div className={`hud-alert${seen ? ' is-seen' : ''}`}>
+      <div className={`hud-alert${hide > 0 ? ' is-shadow' : seen ? ' is-seen' : ''}`}>
         <div className="hud-alert-head">
-          <span>{seen ? '감지 중! 사각지대로 피하세요' : '감지도'}</span>
+          <span>{hide > 0 ? '그림자 상태 · 감지되지 않음' : seen ? '감지 중! 사각지대로 피하세요' : '감지도'}</span>
           <span className="num">{Math.round(alert * 100)}%</span>
         </div>
         <div className="hud-bar">

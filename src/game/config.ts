@@ -98,6 +98,14 @@ export const EXIT = {
   celebrate: 3, // 성공 장면(주인공) 재생 시간. 페이드 인과 함께 시작하고, 끝나면 결과 화면
 };
 
+// 그림자 물약: 닿으면 잠깐 그림자가 되어 CCTV에 전혀 찍히지 않고, 그동안 모든 경비원이 그 자리에 멈춘다
+export const SHADOW = {
+  count: 2, // 판마다 무작위 자리에 놓는 개수 (뜨는 높이·획득 거리는 keeper CCTV 와 같음)
+  duration: 3, // 숨김 시간 (초). 숨은 채로 또 먹으면 다시 3초
+  blink: 0.75, // 끝나기 전 이 시간 동안 깜빡여 곧 풀린다는 걸 알린다
+  color: '#a78bfa', // 물약·빛기둥·HUD 의 보라색
+};
+
 // keeper CCTV 아이템 (모두 모으면 출구가 열림)
 export const ITEM = {
   height: 1.05, // 떠 있는 높이 (중심)
