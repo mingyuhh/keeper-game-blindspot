@@ -2,6 +2,7 @@ import { runtime } from '../game/runtime';
 import { useGame } from '../game/store';
 import { VENUES } from '../game/venues';
 import { Arena } from './Arena';
+import { Celebration } from './Celebration';
 import { CctvCamera } from './CctvCamera';
 import { GameController } from './GameController';
 import { Guard } from './Guard';
@@ -13,6 +14,7 @@ export function Scene() {
   const venueId = useGame((s) => s.venue);
   const difficulty = useGame((s) => s.difficulty);
   const stage = `${venueId}-${difficulty}`;
+  const celebrate = useGame((s) => s.celebrate); // 탈출 성공 장면: 매장은 숨기고(다시 만들지 않게 그대로 둠) 무대를 그린다
   return (
     <>
       <color attach="background" args={['#141a28']} />
@@ -33,17 +35,20 @@ export function Scene() {
         shadow-normalBias={0.02}
       />
       <GameController />
-      <group key={stage}>
-        <Arena venue={VENUES[venueId]} />
-        {runtime.cams.map((c) => (
-          <CctvCamera key={c.def.id} cam={c} />
-        ))}
-        {runtime.guards.map((g) => (
-          <Guard key={g.id} guard={g} />
-        ))}
-        <KeeperItems />
+      <group visible={!celebrate}>
+        <group key={stage}>
+          <Arena venue={VENUES[venueId]} />
+          {runtime.cams.map((c) => (
+            <CctvCamera key={c.def.id} cam={c} />
+          ))}
+          {runtime.guards.map((g) => (
+            <Guard key={g.id} guard={g} />
+          ))}
+          <KeeperItems />
+        </group>
+        <Player />
       </group>
-      <Player />
+      {celebrate && <Celebration venue={VENUES[venueId]} />}
     </>
   );
 }

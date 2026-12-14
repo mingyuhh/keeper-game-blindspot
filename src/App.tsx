@@ -120,6 +120,8 @@ export default function App() {
       </div>
       <Hud />
       <Overlay />
+      {/* 탈출 페이드 (불투명도는 GameController 가 매 프레임 맞춤) */}
+      <div id="escape-fade" className="escape-fade" aria-hidden="true" />
       <button
         className="sound-btn"
         onClick={(e) => {

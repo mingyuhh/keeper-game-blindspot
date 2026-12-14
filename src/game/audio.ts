@@ -78,6 +78,12 @@ class Sfx {
       this.tone(f, i === 3 ? 0.5 : 0.18, { type: 'triangle', vol: 0.3, delay: i * 0.11 }),
     );
   }
+  escape() {
+    // 출구를 나서는 순간: 빠르게 올라가는 다섯 음
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+      this.tone(f, i === 4 ? 0.6 : 0.14, { type: 'triangle', vol: 0.28, delay: i * 0.07 }),
+    );
+  }
   caught() {
     this.tone(920, 0.55, { type: 'sawtooth', vol: 0.28, to: 210 });
     this.tone(620, 0.65, { type: 'square', vol: 0.14, to: 140, delay: 0.1 });

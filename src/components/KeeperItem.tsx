@@ -97,7 +97,7 @@ const floorRingMat = new MeshBasicMaterial({
 });
 
 /** 돔 카메라 본체 (원점 = 하우징 중심, 지름 약 0.6m) */
-function DomeCamera() {
+export function DomeCamera() {
   return (
     <group>
       {/* 윗 하우징: 옆면에 keeper 글씨 */}

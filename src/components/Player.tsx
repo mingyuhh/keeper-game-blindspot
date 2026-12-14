@@ -5,7 +5,7 @@ import { PLAYER } from '../game/config';
 import { runtime } from '../game/runtime';
 import { Humanoid, type HumanoidLook } from './Humanoid';
 
-const THIEF: HumanoidLook = {
+export const THIEF: HumanoidLook = {
   kind: 'thief',
   shirt: '#86aef5',
   pants: '#3b4460',

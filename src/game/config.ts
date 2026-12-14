@@ -54,6 +54,7 @@ export const TRACKER = {
 // 경비원(중·상 난이도): 점프를 못 하므로 계산대·테이블을 넘어 따돌릴 수 있다
 export const GUARD = {
   spawnInterval: 10, // 10초마다 한 명씩 늘어남 (매장별 최대 인원은 venues.ts 의 maxGuards)
+  exitSpawnInterval: 3, // 출구가 열린 뒤엔 3초마다
   runDuration: 18, // 18초 뛰면 지쳐서
   restDuration: 5, // 5초 쉰다 (쉬는 동안은 쫓지도, 잡지도 못함)
   speechMin: 3, // 추격 중 말풍선 간격 (초, 3~5초 사이 무작위)
@@ -86,7 +87,18 @@ export const TRACK_HOT_COLOR: [number, number, number] = [1.0, 0.3, 0.36];
 
 export const KEEPER_ORANGE = '#ff5c00'; // keeper 로고 배경색
 
-// keeper CCTV 아이템 (모두 모으면 승리)
+// 출구 문: 매장마다 북쪽 벽(출발점 반대편)에 하나. keeper CCTV 를 모두 모으면 열리고, 들어서면 탈출(승리)
+export const EXIT = {
+  width: 2.4, // 벽에 뚫린 문 폭
+  height: 2.3, // 문짝 높이
+  reach: 1.0, // 열린 문 앞, 벽에서 이 거리 안으로 들어서면 탈출
+  openTime: 0.8, // 문이 활짝 열리기까지
+  fadeOut: 0.25, // 탈출: 게임 화면이 어두워지는 시간
+  fadeIn: 0.25, // 이어서 성공 장면이 밝아지는 시간
+  celebrate: 3, // 성공 장면(주인공) 재생 시간. 페이드 인과 함께 시작하고, 끝나면 결과 화면
+};
+
+// keeper CCTV 아이템 (모두 모으면 출구가 열림)
 export const ITEM = {
   height: 1.05, // 떠 있는 높이 (중심)
   pickupRadius: 1.0, // 주인공 중심과 이 거리 안이면 자동 획득
@@ -95,6 +107,6 @@ export const ITEM = {
   guardGap: 3,
 };
 
-// v2: 클릭 이동으로 조작이 바뀌어 이전(키보드 회전 조작) 기록과는 따로 센다
-export const CLEAR_KEY = 'blindspot.clear.v2'; // + `.${매장}.${난이도}` (가장 짧은 클리어 시간)
+// v3: 목표가 '모으기'에서 '모은 뒤 출구로 탈출'로 바뀌어 이전 기록과는 따로 센다 (v2: 클릭 이동 조작)
+export const CLEAR_KEY = 'blindspot.clear.v3'; // + `.${매장}.${난이도}` (가장 짧은 탈출 시간)
 export const PREFS_KEY = 'blindspot.prefs.v1';

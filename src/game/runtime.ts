@@ -5,6 +5,7 @@ import {
   BOOT_DURATION,
   CAMERA,
   CAM_ZONE_SCALE,
+  EXIT,
   GUARD,
   ITEM,
   LEVEL_DURATION,
@@ -58,7 +59,7 @@ export type GuardStatus = 'off' | 'warning' | 'active';
 
 export interface GuardState {
   id: number;
-  spawnAt: number; // 출동 시각 (경과 시간 기준, 10초 간격)
+  spawnAt: number; // 출동 시각 (경과 시간 기준, 10초 간격. 출구가 열리면 3초 간격으로 앞당김)
   status: GuardStatus;
   warn: number; // 출동 예고 진행도 0..1
   spawn: [number, number];
@@ -95,7 +96,7 @@ const STOLEN_LINES = ['CCTV 내려놔!', '그거 우리 매장 거야!', 'keeper
 /** 주인공이 CCTV를 주운 뒤엔 쫓으며 하는 말에 '도둑' 대사가 섞인다 */
 const chaseLines = () => (runtime.itemsTaken > 0 && Math.random() < 0.4 ? STOLEN_LINES : CHASE_LINES);
 
-/** keeper CCTV 아이템 (모두 모으면 승리) */
+/** keeper CCTV 아이템 (모두 모으면 출구가 열림) */
 export interface ItemState {
   id: number;
   x: number;
@@ -167,6 +168,9 @@ export const runtime = {
   guards: [] as GuardState[],
   items: [] as ItemState[],
   itemsTaken: 0,
+  exitOpen: false, // keeper CCTV 를 모두 모아 출구가 열렸는지
+  exitAt: 0, // 출구가 열린 clock (문 여는 연출용)
+  escapeT: 0, // 탈출한 뒤 지난 시간 (페이드·성공 장면 진행)
   time: 0, // 경과 시간
   level: 1,
   alert: 0, // 감지도 0..1
@@ -345,6 +349,7 @@ export function camSees(c: CamState, p: Vector3, boxes: Box[]): boolean {
 
 function hideGuard(g: GuardState) {
   g.status = 'off';
+  g.spawnAt = (g.id + 1) * GUARD.spawnInterval; // 지난 판에 출구가 열려 앞당겨졌을 수 있음
   g.warn = 0;
   g.path = [];
   g.pathIdx = 0;
@@ -446,6 +451,9 @@ export function resetRun() {
   runtime.seenCount = 0;
   runtime.sinceSeen = 99;
   runtime.itemsTaken = 0;
+  runtime.exitOpen = false;
+  runtime.exitAt = 0;
+  runtime.escapeT = 0;
   placeItems();
   for (const c of runtime.cams) {
     const on = c.def.level <= 1;
@@ -467,6 +475,22 @@ export function resetRun() {
   for (const g of runtime.guards) hideGuard(g);
 }
 
+/** 열린 출구 문턱 안인지: 문 폭 안쪽이면서 북쪽 벽에서 EXIT.reach 이내 */
+export function atExit(x: number, z: number) {
+  const v = runtime.venue;
+  return Math.abs(x - v.exit) < EXIT.width / 2 - 0.2 && z < -v.half + EXIT.reach;
+}
+
+/** 출구가 열리면 아직 나오지 않은 경비원이 3초 간격으로 출동하도록 앞당긴다 (원래 더 이르면 그대로) */
+function hurryGuards() {
+  let at = runtime.time;
+  for (const g of runtime.guards) {
+    if (g.status !== 'off') continue;
+    at = Math.min(g.spawnAt, at + GUARD.exitSpawnInterval);
+    g.spawnAt = at;
+  }
+}
+
 export interface TickInput {
   keyX: number; // WASD·방향키: 화면 기준 = 월드 기준 (오른쪽 = +x, 위 = -z), -1..1
   keyZ: number;
@@ -484,7 +508,8 @@ export interface TickEvents {
   landed: number;
   caught: CaughtBy | null;
   picked: number; // 이번 프레임에 주운 keeper CCTV 수
-  won: boolean; // 모으기 목표: 전부 모음
+  opened: boolean; // 마지막 CCTV 를 주워 출구가 열림
+  escaped: boolean; // 열린 출구로 나감 (승리)
 }
 
 const feet = new Vector3();
@@ -690,7 +715,8 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
     landed: 0,
     caught: null,
     picked: 0,
-    won: false,
+    opened: false,
+    escaped: false,
   };
   const playing = phase === 'playing';
   runtime.clock += dt;
@@ -760,7 +786,13 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
         ev.picked++;
       }
     }
-    if (ev.picked && runtime.itemsTaken >= runtime.items.length) ev.won = true;
+    if (ev.picked && !runtime.exitOpen && runtime.itemsTaken >= runtime.items.length) {
+      runtime.exitOpen = true;
+      runtime.exitAt = runtime.clock;
+      ev.opened = true;
+      hurryGuards();
+    }
+    if (runtime.exitOpen && atExit(P.pos.x, P.pos.z)) ev.escaped = true;
   }
 
   const speedMul = Math.min(MAX_SPEED_MUL, 1 + SPEED_PER_LEVEL * (runtime.level - 1));
@@ -791,7 +823,7 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
   }
 
   updateGuards(dt, playing, ev);
-  if (ev.won) ev.caught = null; // 마지막 CCTV를 줍는 순간 잡혀도 승리로 친다
+  if (ev.escaped) ev.caught = null; // 문을 나서는 순간 잡혀도 탈출로 친다
 
   return ev;
 }

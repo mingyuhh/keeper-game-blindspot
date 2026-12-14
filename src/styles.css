@@ -14,6 +14,7 @@
   --zone: #ffb880;
   --hot: #ff6b6b;
   --mint: #9fdcc8;
+  --aura: #7dffcf; /* 출구 아우라 (ExitDoor.tsx 의 AURA 와 같은 색) */
   --keeper: #ff5c00;
   --display: 'Black Han Sans', 'IBM Plex Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
   --body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
@@ -94,6 +95,10 @@ kbd {
 .hud-label {
   font-size: 13px;
   color: var(--muted);
+}
+.hud-label.hud-exit {
+  font-weight: 700;
+  color: var(--aura);
 }
 
 .hud-timer {
@@ -251,6 +256,15 @@ kbd {
   border-radius: 99px;
   background: var(--panel);
   font-size: 15px;
+}
+/* 자막: 출구가 열렸을 때 같은 한 줄 문장은 조금 작게, 더 오래 */
+.toast.is-caption {
+  animation-duration: 4.8s;
+}
+.toast.is-caption strong {
+  font-size: 34px;
+  color: var(--aura);
+  word-break: keep-all;
 }
 @keyframes toast {
   0% {
@@ -549,26 +563,76 @@ kbd {
 .success {
   color: var(--mint);
 }
-.overlay-over.is-win {
-  background: radial-gradient(ellipse at center, rgba(20, 52, 46, 0.2), rgba(8, 18, 16, 0.82));
-}
-.win-items {
+
+/* 탈출 성공: 가운데 성공 장면이 보이도록 위엔 자막, 아래엔 기록·버튼 */
+.overlay-escape {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-bottom: 10px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  /* 위쪽은 성공 장면의 매장 간판 위에 자막이 겹치므로 진하게 가린다 */
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 12, 20, 0.92),
+    rgba(8, 12, 20, 0.7) 22%,
+    rgba(8, 12, 20, 0) 40%,
+    rgba(8, 12, 20, 0) 58%,
+    rgba(8, 12, 20, 0.78)
+  );
 }
-.win-items img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-  animation: pop-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+.escape-caption {
+  text-align: center;
+  padding-top: 2vh;
+  animation: rise-in 0.5s ease both;
 }
-@keyframes pop-in {
+.escape-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 64px;
+  line-height: 1.05;
+  color: var(--aura);
+  text-shadow:
+    0 0 24px rgba(125, 255, 207, 0.45),
+    0 6px 28px rgba(0, 0, 0, 0.5);
+}
+.escape-sub {
+  margin: 8px 0 10px;
+  font-size: 16px;
+  word-break: keep-all;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+.escape-panel {
+  width: min(520px, 100%);
+  padding: 18px 20px 20px;
+  background: rgba(17, 23, 37, 0.8);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+  animation: rise-in 0.5s 0.15s ease both;
+}
+.escape-panel .stats {
+  margin: 0 0 14px;
+}
+.escape-panel .actions .btn {
+  flex: 1;
+}
+@keyframes rise-in {
   from {
-    transform: scale(0.2);
     opacity: 0;
+    transform: translateY(14px);
   }
+}
+
+/* 탈출 페이드 (GameController 가 불투명도를 맞춤) */
+.escape-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #05070c;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .intro-top {
@@ -747,6 +811,10 @@ kbd {
   height: 22px;
   margin: -3px 0;
   object-fit: contain;
+}
+.sw-exit {
+  background: var(--aura);
+  box-shadow: 0 0 8px 2px rgba(125, 255, 207, 0.55);
 }
 .sw-boot {
   background: #ffd36e;
@@ -949,9 +1017,20 @@ kbd {
     width: 18px;
     height: 18px;
   }
-  .win-items img {
-    width: 26px;
-    height: 26px;
+  .escape-title {
+    font-size: 46px;
+  }
+  .escape-sub {
+    font-size: 14px;
+  }
+  .escape-panel {
+    padding: 14px;
+  }
+  .escape-panel .stats strong {
+    font-size: 19px;
+  }
+  .toast.is-caption strong {
+    font-size: 23px;
   }
   .goal-icons img {
     width: 22px;
@@ -980,7 +1059,8 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .toast,
   .sw-boot,
-  .win-items img,
+  .escape-caption,
+  .escape-panel,
   .warn-pill.is-close {
     animation-duration: 0.01s;
   }

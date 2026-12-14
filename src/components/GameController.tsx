@@ -1,13 +1,14 @@
-// 게임 루프: 입력(클릭·끌기·키) → 시뮬레이션(tick) → 효과음·토스트 → 셰이더 uniform → 고정 쿼터뷰 카메라 → HUD
+// 게임 루프: 입력(클릭·끌기·키) → 시뮬레이션(tick) → 효과음·토스트 → 탈출 연출 → 셰이더 uniform → 카메라 → HUD
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
-import { Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { sfx } from '../game/audio';
-import { CAMERA } from '../game/config';
+import { CAMERA, EXIT } from '../game/config';
 import { consumeClick, consumeJump, isDown, pointer } from '../game/input';
 import { moveTo, runtime, tick } from '../game/runtime';
 import { useGame, useHud } from '../game/store';
 import { syncCctvUniforms } from '../three/cctvMaterial';
+import { celebrationCamera } from './Celebration';
 
 const desired = new Vector3();
 const goal = new Vector3();
@@ -26,6 +27,17 @@ function floorAt(camera: Parameters<Raycaster['setFromCamera']>[1], x: number, y
   ndc.set(x, y);
   ray.setFromCamera(ndc, camera);
   return ray.ray.intersectPlane(floor, hit) ? { x: hit.x, z: hit.z } : null;
+}
+
+// 탈출 페이드: 화면 전체를 덮는 검은 막(App 의 #escape-fade)의 불투명도를 매 프레임 맞춘다
+let fadeEl: HTMLElement | null = null;
+let fadeNow = -1;
+function setFade(v: number) {
+  if (v === fadeNow) return;
+  fadeEl ??= document.getElementById('escape-fade');
+  if (!fadeEl) return;
+  fadeNow = v;
+  fadeEl.style.opacity = String(v);
 }
 
 // 화면 기준 방향 화살표. 카메라가 늘 북쪽(-z)을 보므로 화면 위 = -z, 오른쪽 = +x
@@ -94,19 +106,40 @@ export function GameController() {
       } else {
         beepTimer.current = 0;
       }
-      if (ev.picked && !ev.won) {
+      if (ev.picked && !ev.opened) {
         sfx.pickup();
         const left = runtime.items.length - runtime.itemsTaken;
         game.showToast(`keeper CCTV ${runtime.itemsTaken}/${runtime.items.length}`, `획득! 남은 CCTV ${left}대`);
       }
-      if (ev.won) {
+      if (ev.opened) {
         sfx.win();
-        game.finish(runtime.time, 'clear');
+        game.showCaption('CCTV를 다 모았습니다. 출구를 찾아 탈출하세요!');
+      }
+      if (ev.escaped) {
+        sfx.escape();
+        game.escape();
       } else if (ev.caught) {
         sfx.caught();
         game.finish(runtime.time, ev.caught);
       }
     }
+
+    // 탈출 연출: 게임 화면 페이드 아웃 → 성공 장면으로 바꿔 페이드 인 → 장면 재생 → 결과 화면(finish)
+    const now = useGame.getState();
+    if (now.phase === 'escape' || now.celebrate) runtime.escapeT += Math.min(delta, 0.1);
+    let fade = 0;
+    if (now.phase === 'escape') {
+      const t = runtime.escapeT;
+      if (t < EXIT.fadeOut) {
+        fade = t / EXIT.fadeOut;
+      } else {
+        if (!now.celebrate) now.showCelebration();
+        fade = Math.max(0, 1 - (t - EXIT.fadeOut) / EXIT.fadeIn);
+        if (t >= EXIT.fadeOut + EXIT.celebrate) now.finish(runtime.time, 'clear'); // 시간은 문을 나선 순간에 멈춰 있음
+      }
+    }
+    setFade(fade);
+    const celebrating = useGame.getState().celebrate;
 
     syncCctvUniforms(runtime.cams, runtime.occluders, runtime.clock);
 
@@ -117,7 +150,13 @@ export function GameController() {
       prevPhase.current = phase;
     }
     const p = runtime.player;
-    if (phase === 'menu') {
+    if (celebrating) {
+      // 성공 장면: 매장 대신 원점에 차려진 무대를 정면에서 천천히 다가가며 비춘다
+      const cam = camera as PerspectiveCamera;
+      celebrationCamera(runtime.escapeT - EXIT.fadeOut, desired, goal, cam.fov, cam.aspect);
+      camera.position.copy(desired);
+      look.current.copy(goal);
+    } else if (phase === 'menu') {
       runtime.camYaw += dt * 0.12;
       const dist = runtime.venue.half * 1.55;
       const pitch = 0.8;
@@ -166,6 +205,13 @@ export function GameController() {
         const d = Math.hypot(dx, dz);
         if (!nearItem || d < nearItem.dist) nearItem = { dist: d, where: screenArrow(dx, dz) };
       }
+      const exit = runtime.exitOpen
+        ? (() => {
+            const dx = runtime.venue.exit - p.pos.x;
+            const dz = -runtime.venue.half - p.pos.z;
+            return { dist: Math.hypot(dx, dz), where: screenArrow(dx, dz) };
+          })()
+        : null;
       useHud.setState({
         time: runtime.time,
         alert: runtime.alert,
@@ -179,6 +225,7 @@ export function GameController() {
         nearGuard: near,
         items: runtime.itemsTaken,
         nearItem,
+        exit,
       });
     }
   });

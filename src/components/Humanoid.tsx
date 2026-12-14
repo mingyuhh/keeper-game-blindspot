@@ -24,6 +24,7 @@ export interface HumanoidSource {
   visible: boolean;
   seen?: boolean; // 감시 구역 안이면 몸이 빨갛게 깜빡임
   rest?: number; // 1이면 지쳐서 무릎에 손을 짚고 헐떡이는 자세
+  cheer?: number; // 1이면 두 팔을 번쩍 들고 흔드는 환호 자세 (탈출 성공 장면)
 }
 
 const HIP_Y = 0.89;
@@ -54,7 +55,7 @@ export function Humanoid({
   const kneeR = useRef<Group>(null!);
   const footL = useRef<Group>(null!);
   const footR = useRef<Group>(null!);
-  const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, prevFacing: 0, init: false });
+  const anim = useRef({ phase: 0, k: 0, air: 0, squash: 0, rest: 0, cheer: 0, prevFacing: 0, init: false });
 
   const m = useMemo(
     () => ({
@@ -163,6 +164,19 @@ export function Humanoid({
       spread = mix(spread, 0.2, r);
       lean = mix(lean, 0.72 + pant * 0.05, r);
       bob = mix(bob, -0.085 + pant * 0.012, r);
+    }
+
+    // --- 환호 자세: 두 팔을 머리 위로 뻗어 번갈아 흔들고, 가슴을 펴 고개를 든다 (점프 중에도 팔은 위로) ---
+    a.cheer += ((src.cheer ?? 0) - a.cheer) * (1 - Math.exp(-9 * dt));
+    const c = a.cheer;
+    if (c > 0.001) {
+      const wave = Math.sin(t * 11) * 0.22;
+      aL = mix(aL, -2.75 + wave, c);
+      aR = mix(aR, -2.75 - wave, c);
+      eL = mix(eL, -0.35, c);
+      eR = mix(eR, -0.35, c);
+      spread = mix(spread, 0.4, c);
+      lean = mix(lean, -0.1, c);
     }
 
     // --- 착지 충격: 무릎을 굽혀 흡수 ---

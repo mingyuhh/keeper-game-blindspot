@@ -81,6 +81,7 @@ export interface Venue {
   guardSpawns: [number, number][];
   maxGuards: number; // 10초마다 한 명씩 늘어나는 경비원의 최대 인원 (중·상 난이도)
   spawn: [number, number];
+  exit: number; // 출구 문: 북쪽 벽(출발점 반대편)의 x 위치. CCTV 를 모두 모으면 열린다
 }
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -238,6 +239,7 @@ const MART: Venue = (() => {
     ],
     maxGuards: 10,
     spawn: [14, 17],
+    exit: -15,
   };
 })();
 
@@ -279,6 +281,7 @@ const CONVENIENCE: Venue = (() => {
     ],
     maxGuards: 5,
     spawn: [2, 9],
+    exit: 9.5, // 북쪽 벽 냉장고 줄 동쪽 끝. 바로 옆 벽 카메라가 출구 앞을 훑는다
   };
 })();
 
@@ -327,6 +330,7 @@ const RESTAURANT: Venue = (() => {
     ],
     maxGuards: 8,
     spawn: [0, 12.5],
+    exit: -12,
   };
 })();
 
@@ -389,6 +393,7 @@ const CAFE: Venue = (() => {
     ],
     maxGuards: 7,
     spawn: [-3, 11],
+    exit: 11,
   };
 })();
 
@@ -438,6 +443,7 @@ const BANK: Venue = (() => {
     ],
     maxGuards: 8,
     spawn: [0, 13],
+    exit: 12, // 금고 반대편 (북동쪽)
   };
 })();
 
@@ -515,6 +521,7 @@ const DEPARTMENT: Venue = (() => {
     ],
     maxGuards: 10,
     spawn: [-12.5, 19.5],
+    exit: 17,
   };
 })();
 

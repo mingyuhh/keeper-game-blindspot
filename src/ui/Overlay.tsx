@@ -118,7 +118,7 @@ export function Overlay() {
   const resume = useGame((s) => s.resume);
   const toMenu = useGame((s) => s.toMenu);
 
-  if (phase === 'playing') return null;
+  if (phase === 'playing' || phase === 'escape') return null;
 
   if (phase === 'menu') {
     return (
@@ -141,8 +141,8 @@ export function Overlay() {
               </h1>
               <p className="lead">
                 영업이 끝난 밤, keeper CCTV가 지키는 동네 가게에 들어왔습니다. 주황빛 감시 구역을 피해 진열대·계산대
-                뒤 사각지대로 다니며, 매장 곳곳에 떠 있는 keeper CCTV {ITEM_COUNT}대를 모두 모으세요. 가장 빨리
-                모은 시간이 기록으로 남습니다.
+                뒤 사각지대로 다니며, 매장 곳곳에 떠 있는 keeper CCTV {ITEM_COUNT}대를 모두 모으세요. 다 모으면
+                열리는 출구로 빠져나가면 성공, 가장 빨리 탈출한 시간이 기록으로 남습니다.
               </p>
               <div className="legend">
                 <span>
@@ -163,6 +163,9 @@ export function Overlay() {
                 <span>
                   <DomeIcon className="sw-item" /> 모을 CCTV
                 </span>
+                <span>
+                  <i className="sw sw-exit" /> 출구 (다 모으면 열림)
+                </span>
               </div>
               <Controls />
             </div>
@@ -175,14 +178,14 @@ export function Overlay() {
                     <DomeIcon key={i} />
                   ))}
                 </div>
-                <p className="goal-text">keeper CCTV {ITEM_COUNT}대에 닿아 모두 모으면 승리</p>
+                <p className="goal-text">keeper CCTV {ITEM_COUNT}대를 모두 모은 뒤, 열린 출구로 탈출하면 성공</p>
               </div>
               <div className={`best${picked ? '' : ' is-hint'}`}>
                 {!picked
                   ? '매장을 선택하면 시작할 수 있습니다'
                   : best > 0
-                    ? `이 매장·난이도 최단 클리어 ${formatTime(best)}`
-                    : '아직 클리어 기록이 없습니다'}
+                    ? `이 매장·난이도 최단 탈출 ${formatTime(best)}`
+                    : '아직 탈출 기록이 없습니다'}
               </div>
               <div className="actions">
                 <button className="btn btn-primary btn-wide" onClick={blurAfter(start)} disabled={!picked}>
@@ -217,37 +220,68 @@ export function Overlay() {
   }
 
   const won = lastReason === 'clear';
+  if (won) {
+    // 탈출 성공: 가운데 성공 장면(주인공)이 보이도록 위엔 성공 자막, 아래엔 기록·버튼만 둔다
+    return (
+      <div className="overlay overlay-escape">
+        <div className="escape-caption">
+          <div className="over-where">
+            {VENUES[venue].name} · 난이도 {DIFFICULTIES[difficulty].label}
+          </div>
+          <h2 className="escape-title">탈출 성공!</h2>
+          <p className="escape-sub">
+            keeper CCTV {ITEM_COUNT}대를 들고 {formatTime(lastTime)} 만에 빠져나왔습니다.
+          </p>
+          {newRecord && <div className="badge">새 최단 기록</div>}
+        </div>
+        <div className="escape-panel">
+          <div className="stats">
+            <div>
+              <span>탈출 시간</span>
+              <strong>{formatTime(lastTime)}</strong>
+            </div>
+            <div>
+              <span>모은 CCTV</span>
+              <strong>
+                {lastItems}/{ITEM_COUNT}
+              </strong>
+            </div>
+            <div>
+              <span>최단 탈출</span>
+              <strong>{best > 0 ? formatTime(best) : '—'}</strong>
+            </div>
+          </div>
+          <div className="actions">
+            <button className="btn btn-primary" onClick={blurAfter(start)}>
+              다시 하기 <small>Enter</small>
+            </button>
+            <button className="btn btn-ghost" onClick={blurAfter(toMenu)}>
+              메인으로
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className={`overlay overlay-over${won ? ' is-win' : ''}`}>
+    <div className="overlay overlay-over">
       <div className="card card-small">
         <div className="over-where">
           {VENUES[venue].name} · 난이도 {DIFFICULTIES[difficulty].label}
         </div>
-        {won && (
-          <div className="win-items" aria-hidden="true">
-            {Array.from({ length: ITEM_COUNT }, (_, i) => (
-              <DomeIcon key={i} style={{ animationDelay: `${i * 0.05}s` }} />
-            ))}
-          </div>
-        )}
-        <h2 className={`heading ${won ? 'success' : 'danger'}`}>
-          {won
-            ? `keeper CCTV ${ITEM_COUNT}대 모두 획득!`
-            : lastReason === 'guard'
-              ? '경비원에게 붙잡혔습니다!'
-              : 'CCTV에 발각되었습니다!'}
+        <h2 className="heading danger">
+          {lastReason === 'guard' ? '경비원에게 붙잡혔습니다!' : 'CCTV에 발각되었습니다!'}
         </h2>
         <p className="over-sub">
-          {won
-            ? `${formatTime(lastTime)} 만에 감시를 뚫고 모두 모았습니다.`
+          {lastItems >= ITEM_COUNT
+            ? '출구가 열려 있었는데 아깝습니다! 다 모은 뒤엔 경비원이 3초마다 출동하니 서둘러 빠져나가세요.'
             : lastReason === 'guard'
               ? '경비원은 점프를 못 하고, 18초 뛰면 5초 쉽니다. 계산대·테이블을 넘어 지치게 만드세요.'
               : 'keeper CCTV 구역에 0.8초 넘게 머물렀습니다. 깜빡이는 새 카메라를 조심하세요.'}
         </p>
-        {newRecord && <div className="badge">새 최단 기록</div>}
         <div className="stats">
           <div>
-            <span>{won ? '클리어 시간' : '경과 시간'}</span>
+            <span>경과 시간</span>
             <strong>{formatTime(lastTime)}</strong>
           </div>
           <div>
@@ -257,7 +291,7 @@ export function Overlay() {
             </strong>
           </div>
           <div>
-            <span>최단 클리어</span>
+            <span>최단 탈출</span>
             <strong>{best > 0 ? formatTime(best) : '—'}</strong>
           </div>
         </div>

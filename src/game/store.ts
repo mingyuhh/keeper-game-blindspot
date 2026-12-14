@@ -6,15 +6,17 @@ import { clearInput } from './input';
 import { loadVenue, resetRun, runtime, type CaughtBy } from './runtime';
 import { DIFFICULTIES, ITEM_COUNT, VENUES, type Difficulty, type VenueId } from './venues';
 
-export type Phase = 'menu' | 'playing' | 'paused' | 'over';
+// escape = 출구로 나가 페이드·성공 장면이 재생되는 중 (끝나면 over)
+export type Phase = 'menu' | 'playing' | 'paused' | 'escape' | 'over';
 
 interface Toast {
   id: number;
   title: string;
   sub?: string;
+  caption?: boolean; // 자막처럼 한 줄 문장을 조금 더 오래 띄움
 }
 
-/** 게임이 끝난 이유: CCTV·경비원에게 잡힘, 또는 keeper CCTV를 모두 모음 */
+/** 게임이 끝난 이유: CCTV·경비원에게 잡힘, 또는 모두 모아 출구로 탈출 */
 export type EndReason = CaughtBy | 'clear';
 
 interface GameState {
@@ -27,6 +29,7 @@ interface GameState {
   lastReason: EndReason;
   lastItems: number; // 모은 keeper CCTV 수
   newRecord: boolean;
+  celebrate: boolean; // 탈출 성공 장면을 그리는 중 (매장 대신. 페이드 아웃이 끝난 뒤부터 다음 판·메인 전까지)
   muted: boolean;
   toast: Toast | null;
   setVenue: (v: VenueId) => void;
@@ -34,10 +37,13 @@ interface GameState {
   start: () => void;
   pause: () => void;
   resume: () => void;
+  escape: () => void;
+  showCelebration: () => void;
   finish: (time: number, reason: EndReason) => void;
   toMenu: () => void;
   toggleMute: () => void;
   showToast: (title: string, sub?: string) => void;
+  showCaption: (text: string) => void;
 }
 
 const bestKey = (v: VenueId, d: Difficulty) => `${CLEAR_KEY}.${v}.${d}`;
@@ -101,6 +107,7 @@ export const useGame = create<GameState>()((set, get) => ({
   lastReason: 'cctv',
   lastItems: 0,
   newRecord: false,
+  celebrate: false,
   muted: false,
   toast: null,
 
@@ -127,10 +134,11 @@ export const useGame = create<GameState>()((set, get) => ({
     set({
       phase: 'playing',
       newRecord: false,
+      celebrate: false,
       toast: {
         id: performance.now(),
         title: `${VENUES[venue].name} · 난이도 ${DIFFICULTIES[difficulty].label}`,
-        sub: `바닥을 클릭하면 그곳으로 이동 · 떠 있는 keeper CCTV ${ITEM_COUNT}대를 모두 모으세요`,
+        sub: `바닥을 클릭하면 그곳으로 이동 · keeper CCTV ${ITEM_COUNT}대를 모두 모은 뒤 출구로 탈출하세요`,
       },
     });
   },
@@ -142,9 +150,16 @@ export const useGame = create<GameState>()((set, get) => ({
   resume: () => {
     if (get().phase === 'paused') set({ phase: 'playing' });
   },
+  // 출구로 나감: 시간은 여기서 멈추고, 페이드·성공 장면(GameController)이 끝나면 finish(…, 'clear')
+  escape: () => {
+    if (get().phase !== 'playing') return;
+    clearInput();
+    set({ phase: 'escape', toast: null });
+  },
+  showCelebration: () => set({ celebrate: true }),
   finish: (time, reason) => {
     const { best, venue, difficulty } = get();
-    // 다 모았을 때만, 더 빨리 모았으면 기록
+    // 탈출했을 때만, 더 빨리 탈출했으면 기록
     const isRecord = reason === 'clear' && (best === 0 || time < best);
     if (isRecord) saveBest(venue, difficulty, time);
     set({
@@ -160,7 +175,7 @@ export const useGame = create<GameState>()((set, get) => ({
   toMenu: () => {
     resetRun();
     clearInput();
-    set({ phase: 'menu', toast: null });
+    set({ phase: 'menu', toast: null, celebrate: false });
   },
   toggleMute: () => {
     const muted = !get().muted;
@@ -168,6 +183,7 @@ export const useGame = create<GameState>()((set, get) => ({
     set({ muted });
   },
   showToast: (title, sub) => set({ toast: { id: performance.now(), title, sub } }),
+  showCaption: (text) => set({ toast: { id: performance.now(), title: text, caption: true } }),
 }));
 
 /** HUD 표시용 값 (게임 루프에서 초당 30회 정도 갱신) */
@@ -186,6 +202,8 @@ interface HudState {
   items: number; // 모은 keeper CCTV 수
   /** 아직 남은 keeper CCTV 중 가장 가까운 것: 거리와 주인공 기준 방향 */
   nearItem: { dist: number; where: string } | null;
+  /** 출구가 열렸을 때 출구까지 거리와 방향 */
+  exit: { dist: number; where: string } | null;
 }
 
 export const useHud = create<HudState>()(() => ({
@@ -201,4 +219,5 @@ export const useHud = create<HudState>()(() => ({
   nearGuard: null,
   items: 0,
   nearItem: null,
+  exit: null,
 }));

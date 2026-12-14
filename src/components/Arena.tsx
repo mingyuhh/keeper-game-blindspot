@@ -1,11 +1,12 @@
 // 매장 렌더링: 바닥·외벽·간판·keeper 배너·집기(진열대, 냉장고, 테이블 등)
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type Texture } from 'three';
-import { WALL_HEIGHT, WALL_THICKNESS } from '../game/config';
+import { EXIT, WALL_HEIGHT, WALL_THICKNESS } from '../game/config';
 import type { Box, Side, Venue } from '../game/venues';
 import { applyCctvTint, makeFloorTexture } from '../three/cctvMaterial';
 import { skinTexture, type SkinKind } from '../three/fixtureTextures';
 import { KEEPER_BANNER_ASPECT, keeperBannerMat } from '../three/keeper';
+import { ExitDoor } from './ExitDoor';
 
 type V3 = [number, number, number];
 
@@ -254,7 +255,7 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
   }
 }
 
-function makeSignTexture(v: Venue) {
+export function makeSignTexture(v: Venue) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 256;
@@ -307,8 +308,12 @@ export function Arena({ venue }: { venue: Venue }) {
   const size = half * 2;
   const H = WALL_HEIGHT;
   const T = WALL_THICKNESS;
+  // 북쪽 벽은 출구 문 자리를 비우고 두 토막으로
+  const doorL = venue.exit - EXIT.width / 2;
+  const doorR = venue.exit + EXIT.width / 2;
   const walls: { p: V3; s: V3 }[] = [
-    { p: [0, H / 2, -(half + T / 2)], s: [size + T * 2, H, T] },
+    { p: [(-(half + T) + doorL) / 2, H / 2, -(half + T / 2)], s: [doorL + half + T, H, T] },
+    { p: [(doorR + half + T) / 2, H / 2, -(half + T / 2)], s: [half + T - doorR, H, T] },
     { p: [0, H / 2, half + T / 2], s: [size + T * 2, H, T] },
     { p: [-(half + T / 2), H / 2, 0], s: [T, H, size] },
     { p: [half + T / 2, H / 2, 0], s: [T, H, size] },
@@ -366,6 +371,8 @@ export function Arena({ venue }: { venue: Venue }) {
           </mesh>
         ))}
       </group>
+
+      <ExitDoor venue={venue} />
 
       {venue.boxes.map((b, i) => (
         <Fixture key={i} b={b} venue={venue} />

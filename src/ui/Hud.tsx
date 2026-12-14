@@ -8,7 +8,7 @@ function Toast() {
   const toast = useGame((s) => s.toast);
   if (!toast) return null;
   return (
-    <div key={toast.id} className="toast">
+    <div key={toast.id} className={`toast${toast.caption ? ' is-caption' : ''}`}>
       <strong>{toast.title}</strong>
       {toast.sub && <span>{toast.sub}</span>}
     </div>
@@ -31,9 +31,12 @@ export function Hud() {
   const difficulty = useGame((s) => s.difficulty);
   const items = useHud((s) => s.items);
   const nearItem = useHud((s) => s.nearItem);
+  const exit = useHud((s) => s.exit);
+  const celebrate = useGame((s) => s.celebrate);
   const diff = DIFFICULTIES[difficulty];
 
-  if (phase === 'menu') return null;
+  // 메뉴와 탈출 연출(페이드·성공 장면) 중에는 숨긴다
+  if (phase === 'menu' || phase === 'escape' || celebrate) return null;
 
   const vignette = seen ? 0.35 + alert * 0.65 : alert * 0.5;
 
@@ -55,10 +58,16 @@ export function Hud() {
               {items}/{ITEM_COUNT}
             </strong>
           </div>
-          {nearItem && (
-            <span className="hud-label">
-              가까운 CCTV {nearItem.where} {nearItem.dist.toFixed(0)}m
+          {exit ? (
+            <span className="hud-label hud-exit">
+              출구 {exit.where} {exit.dist.toFixed(0)}m
             </span>
+          ) : (
+            nearItem && (
+              <span className="hud-label">
+                가까운 CCTV {nearItem.where} {nearItem.dist.toFixed(0)}m
+              </span>
+            )
           )}
         </div>
       </div>
