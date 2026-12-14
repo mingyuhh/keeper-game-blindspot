@@ -7,6 +7,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.10',
+    date: '2026.12.14',
+    items: [
+      '매장 선택을 버튼에서 선택 상자로 변경',
+      '처음엔 매장이 선택되어 있지 않아, 직접 고른 뒤에만 시작할 수 있음 (난이도는 지난 선택을 기억)',
+      "새 매장 '백화점' 추가: 쌍둥이 빌딩을 잇는 좁은 연결 통로 하나로만 오갈 수 있음",
+      '모든 CCTV 감시 구역 면적 10% 확대',
+    ],
+  },
+  {
     version: '1.9',
     date: '2026.12.11',
     items: [

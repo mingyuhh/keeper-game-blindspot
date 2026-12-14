@@ -72,6 +72,9 @@ export const GUARD = {
 
 // 셰이더 uniform 배열 크기
 export const MAX_CAMS = 20;
+// CCTV 감시 구역 크기 배율: 시야 원뿔 반각과 거리를 같은 비율로 키운다.
+// 1.034 = 모든 매장 CCTV 가 바닥을 비추는 면적 합계 +10% (v1.10, 매장별 +9.6~10.7%를 실제 판정식으로 측정)
+export const CAM_ZONE_SCALE = 1.034;
 export const MAX_BOXES = 24;
 
 // sRGB 0..1 값. 색공간 변환 이후에 섞으므로 그대로 화면 색이 된다.

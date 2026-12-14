@@ -224,6 +224,30 @@ function Fixture({ b, venue }: { b: Box; venue: Venue }) {
         </group>
       );
     }
+    case 'gap': {
+      // 쌍둥이 빌딩 사이 건물 밖: 바닥은 바깥 땅처럼 어둡게, 둘레엔 외벽처럼 낮게 자른 벽.
+      // (충돌·CCTV 가림은 상자 높이 그대로라 넘거나 들여다볼 수 없다. 외벽에 닿는 면엔 벽을 세우지 않음)
+      const T = 0.5;
+      const lim = venue.half - 0.01;
+      const slabs: [number, number, number, number][] = []; // 중심 x, z, 폭, 깊이
+      if (b.min[0] > -lim) slabs.push([b.min[0] + T / 2, cz, T, d]);
+      if (b.max[0] < lim) slabs.push([b.max[0] - T / 2, cz, T, d]);
+      if (b.min[2] > -lim) slabs.push([cx, b.min[2] + T / 2, w, T]);
+      if (b.max[2] < lim) slabs.push([cx, b.max[2] - T / 2, w, T]);
+      const wallMat = mat(venue.wall, { roughness: 0.8 });
+      return (
+        <group>
+          <mesh rotation-x={-Math.PI / 2} position={[cx, 0.015, cz]} material={mat(b.color, { roughness: 1 })}>
+            <planeGeometry args={[w, d]} />
+          </mesh>
+          {slabs.map(([x, z, sw, sd], i) => (
+            <mesh key={i} position={[x, WALL_HEIGHT / 2, z]} material={wallMat} castShadow receiveShadow>
+              <boxGeometry args={[sw, WALL_HEIGHT, sd]} />
+            </mesh>
+          ))}
+        </group>
+      );
+    }
     case 'pillar':
     default:
       return boxWith({});

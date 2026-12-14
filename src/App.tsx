@@ -11,6 +11,9 @@ import { Overlay } from './ui/Overlay';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** 매장을 고르지 않고 시작하려 하면 매장 선택 상자로 안내 */
+const focusVenueSelect = () => document.getElementById('venue-select')?.focus();
+
 export default function App() {
   const muted = useGame((s) => s.muted);
   const toggleMute = useGame((s) => s.toggleMute);
@@ -23,11 +26,13 @@ export default function App() {
       switch (e.code) {
         case 'Enter':
         case 'NumpadEnter':
-          if (g.phase === 'menu' || g.phase === 'over') g.start();
+          if (g.phase === 'menu' && !g.picked) focusVenueSelect();
+          else if (g.phase === 'menu' || g.phase === 'over') g.start();
           else if (g.phase === 'paused') g.resume();
           break;
         case 'Space':
-          if (g.phase === 'menu') g.start();
+          if (g.phase === 'menu' && !g.picked) focusVenueSelect();
+          else if (g.phase === 'menu') g.start();
           break;
         case 'KeyR':
           if (g.phase === 'over') g.start();

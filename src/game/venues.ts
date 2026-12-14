@@ -1,4 +1,4 @@
-// 매장(맵) 데이터: 마트·편의점·식당·카페·은행. 모두 영업이 끝난 밤의 매장이다.
+// 매장(맵) 데이터: 마트·편의점·식당·카페·은행·백화점. 모두 영업이 끝난 밤의 매장이다.
 // 좌표: 바닥 중앙이 원점, 북쪽 = -z. 주인공은 남쪽(입구)에서 북쪽을 보고 시작한다.
 
 export type Vec3 = [number, number, number];
@@ -19,7 +19,8 @@ export type FixtureStyle =
   | 'bench'
   | 'stove'
   | 'display'
-  | 'desk';
+  | 'desk'
+  | 'gap'; // 쌍둥이 빌딩 사이 건물 밖 공간 (넘을 수 없음, 낮은 외벽과 어두운 바닥으로 그림)
 
 /** 축 정렬 상자. 이동을 막고, occludes 이면 CCTV 시야도 가린다(뒤쪽이 사각지대). 높이 1.27 이하는 점프로 넘을 수 있다. */
 export interface Box {
@@ -63,7 +64,7 @@ export interface CamDef {
 
 export type CamSlot = Omit<CamDef, 'id'>;
 
-export type VenueId = 'mart' | 'convenience' | 'restaurant' | 'cafe' | 'bank';
+export type VenueId = 'mart' | 'convenience' | 'restaurant' | 'cafe' | 'bank' | 'department';
 export type FloorStyle = 'vinyl' | 'tile' | 'plank' | 'marble';
 
 export interface Venue {
@@ -440,12 +441,90 @@ const BANK: Venue = (() => {
   };
 })();
 
+/**
+ * 백화점: 서관(패션·화장품)과 동관(리빙·식품) 쌍둥이 빌딩.
+ * 두 건물 사이(x -3~3)는 건물 밖이라 지나갈 수 없고, 가운데 폭 2.4m 연결 통로 하나로만 오간다.
+ * 통로 위 돔 카메라가 통로를 주기적으로 훑는다.
+ */
+const DEPARTMENT: Venue = (() => {
+  const H = 22;
+  const G = 3; // 건물 사이 간격의 절반 (x -3~3)
+  const C = 1.2; // 연결 통로 폭의 절반 (z -1.2~1.2, 경비원·길찾기 격자도 지나갈 수 있는 최소 폭)
+  const gap = (z1: number, z2: number): Box => ({
+    min: [-G, 0, z1],
+    max: [G, 4, z2], // 충돌·시야 가림은 4m (점프로 못 넘음). 보이는 벽은 외벽처럼 낮게 그린다
+    style: 'gap',
+    color: '#1b2132',
+    occludes: true,
+  });
+  return {
+    id: 'department',
+    name: '백화점',
+    sign: 'DEPARTMENT STORE',
+    blurb: '쌍둥이 빌딩을 잇는 좁은 연결 통로가 단 하나. 통로를 비추는 카메라를 피해 건너야 한다.',
+    half: H,
+    floor: { style: 'marble', base: '#57514d', alt: '#5f5854', line: '#776d66' },
+    wall: '#6e6560',
+    boxes: [
+      gap(-H, -C),
+      gap(C, H),
+      // 서관: 북쪽 벽 부티크 진열장, 화장품 매대 4곳, 에스컬레이터, 기둥
+      fx('shelf', -17, -19.6, 7, 2.0, 1.2, '#e6dfd6'),
+      fx('shelf', -8, -19.6, 7, 2.0, 1.2, '#e6dfd6'),
+      ...[-16.5, -8.5].flatMap((x) => [
+        fx('counter', x, -11, 3, 1.0, 3, '#e9d9cf'),
+        fx('counter', x, -3, 3, 1.0, 3, '#e9d9cf'),
+      ]),
+      fx('pillar', -12.5, 7.5, 2.4, 1.5, 7, '#9aa3b2'), // 에스컬레이터
+      fx('pillar', -18, 4, 1.2, 4, 1.2, '#d8cfc4'),
+      fx('pillar', -7, 12, 1.2, 4, 1.2, '#d8cfc4'),
+      fx('bench', -18, 15, 3, 0.5, 0.8, '#6c7a92', { occludes: false }),
+      fx('plant', -5, 18.5, 1, 1.2, 1, '#5f8a5a', { occludes: false }),
+      // 동관: 진열대 통로, 냉장 코너, 계산대, 기둥
+      ...[8, 13, 18].map((x) => fx('shelf', x, -9, 1.2, 2.0, 8, '#dfe3ea')),
+      ...[8, 13].map((x) => fx('shelf', x, 9, 1.2, 2.0, 8, '#dfe3ea')),
+      fx('fridge', 20.8, 6, 1.2, 2.2, 10, '#cfd8e3', { face: 'w' }),
+      fx('pillar', 18, 15, 1.2, 4, 1.2, '#d8cfc4'),
+      fx('counter', 12, 18.5, 4, 1.0, 1.0, '#b9c3d6'),
+      fx('plant', 5, -19, 1, 1.2, 1, '#5f8a5a', { occludes: false }),
+    ],
+    cams: [
+      wall(H, 'n', -12.5, 1),
+      wall(H, 's', 13, 1),
+      wall(H, 'w', -4, 1),
+      wall(H, 'e', -4, 1),
+      dome(0, 0, 1, { range: 7, speed: 0.7 }), // 연결 통로 위
+      dome(-12.5, -7, 1),
+      dome(13, 0, 2, { speed: -0.8 }),
+      rail(-20, 13, -5, 13, 3),
+      wall(H, 'n', 13, 3),
+      wall(H, 's', -17, 4),
+      dome(16, 14, 5, { speed: 0.85 }),
+      wall(H, 'w', 12, 6),
+      rail(5, -16, 20, -16, 7),
+      wall(H, 'e', -14, 7),
+      dome(-17, -15, 8, { speed: -0.9 }),
+      wall(H, 'n', -6, 9),
+    ],
+    trackers: [tracker(H, 'nw', 2), tracker(H, 'se', 4), tracker(H, 'ne', 6), tracker(H, 'sw', 8)],
+    guardSpawns: [
+      [-20, -16],
+      [20, -20],
+      [20, 20],
+      [10.5, 1],
+    ],
+    maxGuards: 10,
+    spawn: [-12.5, 19.5],
+  };
+})();
+
 export const VENUES: Record<VenueId, Venue> = {
   mart: MART,
   convenience: CONVENIENCE,
   restaurant: RESTAURANT,
   cafe: CAFE,
   bank: BANK,
+  department: DEPARTMENT,
 };
 
-export const VENUE_ORDER: VenueId[] = ['mart', 'convenience', 'restaurant', 'cafe', 'bank'];
+export const VENUE_ORDER: VenueId[] = ['mart', 'convenience', 'restaurant', 'cafe', 'bank', 'department'];

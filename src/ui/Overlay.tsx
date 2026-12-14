@@ -1,7 +1,7 @@
 import { useCallback, useState, type MouseEvent } from 'react';
 import { VERSION } from '../game/patchNotes';
 import { useGame } from '../game/store';
-import { DIFFICULTIES, ITEM_COUNT, VENUES, VENUE_ORDER, type Difficulty } from '../game/venues';
+import { DIFFICULTIES, ITEM_COUNT, VENUES, VENUE_ORDER, type Difficulty, type VenueId } from '../game/venues';
 import { keeperLogoUrl } from '../three/keeper';
 import { DomeIcon } from './DomeIcon';
 import { formatTime } from './format';
@@ -18,32 +18,39 @@ const DIFF_ORDER: Difficulty[] = ['easy', 'normal', 'hard'];
 /** 매장·난이도 선택 (메뉴) */
 function Setup() {
   const venue = useGame((s) => s.venue);
+  const picked = useGame((s) => s.picked);
   const difficulty = useGame((s) => s.difficulty);
   const setVenue = useGame((s) => s.setVenue);
   const setDifficulty = useGame((s) => s.setDifficulty);
-  const v = VENUES[venue];
   const d = DIFFICULTIES[difficulty];
   return (
     <div className="setup">
       <div className="setup-group">
-        <span className="setup-label">플레이 장소</span>
-        <div className="seg seg-5" role="radiogroup" aria-label="플레이 장소">
-          {VENUE_ORDER.map((id) => (
-            <button
-              key={id}
-              role="radio"
-              aria-checked={id === venue}
-              className={id === venue ? 'is-on' : ''}
-              onClick={(e) => {
-                e.currentTarget.blur();
-                setVenue(id);
-              }}
-            >
-              {VENUES[id].name}
-            </button>
-          ))}
+        <label className="setup-label" htmlFor="venue-select">
+          플레이 장소
+        </label>
+        {/* 처음엔 비어 있어서 사용자가 직접 골라야 시작할 수 있다 */}
+        <div className={`select-wrap${picked ? '' : ' is-empty'}`}>
+          <select
+            id="venue-select"
+            className="select"
+            value={picked ? venue : ''}
+            required
+            onChange={(e) => setVenue(e.target.value as VenueId)}
+          >
+            <option value="" disabled>
+              매장을 선택하세요
+            </option>
+            {VENUE_ORDER.map((id) => (
+              <option key={id} value={id}>
+                {VENUES[id].name}
+              </option>
+            ))}
+          </select>
         </div>
-        <p className="setup-desc">{v.blurb}</p>
+        <p className="setup-desc">
+          {picked ? VENUES[venue].blurb : `${VENUE_ORDER.length}곳 중 플레이할 매장을 고르세요.`}
+        </p>
       </div>
       <div className="setup-group">
         <span className="setup-label">난이도</span>
@@ -100,6 +107,7 @@ export function Overlay() {
   const closeNotes = useCallback(() => setNotesOpen(false), []);
   const phase = useGame((s) => s.phase);
   const best = useGame((s) => s.best);
+  const picked = useGame((s) => s.picked);
   const lastTime = useGame((s) => s.lastTime);
   const lastReason = useGame((s) => s.lastReason);
   const venue = useGame((s) => s.venue);
@@ -169,11 +177,15 @@ export function Overlay() {
                 </div>
                 <p className="goal-text">keeper CCTV {ITEM_COUNT}대에 닿아 모두 모으면 승리</p>
               </div>
-              <div className="best">
-                {best > 0 ? `이 매장·난이도 최단 클리어 ${formatTime(best)}` : '아직 클리어 기록이 없습니다'}
+              <div className={`best${picked ? '' : ' is-hint'}`}>
+                {!picked
+                  ? '매장을 선택하면 시작할 수 있습니다'
+                  : best > 0
+                    ? `이 매장·난이도 최단 클리어 ${formatTime(best)}`
+                    : '아직 클리어 기록이 없습니다'}
               </div>
               <div className="actions">
-                <button className="btn btn-primary btn-wide" onClick={blurAfter(start)} autoFocus>
+                <button className="btn btn-primary btn-wide" onClick={blurAfter(start)} disabled={!picked}>
                   시작하기 <small>Enter</small>
                 </button>
               </div>

@@ -4,7 +4,7 @@ import { sfx } from './audio';
 import { CLEAR_KEY, PREFS_KEY } from './config';
 import { clearInput } from './input';
 import { loadVenue, resetRun, runtime, type CaughtBy } from './runtime';
-import { DIFFICULTIES, ITEM_COUNT, VENUES, VENUE_ORDER, type Difficulty, type VenueId } from './venues';
+import { DIFFICULTIES, ITEM_COUNT, VENUES, type Difficulty, type VenueId } from './venues';
 
 export type Phase = 'menu' | 'playing' | 'paused' | 'over';
 
@@ -19,7 +19,8 @@ export type EndReason = CaughtBy | 'clear';
 
 interface GameState {
   phase: Phase;
-  venue: VenueId;
+  venue: VenueId; // 배경에 그려지는 매장 (picked 가 false 면 아직 사용자가 고르지 않은 기본 배경)
+  picked: boolean; // 사용자가 매장을 직접 골랐는지. 처음엔 false 라 고르기 전에는 시작할 수 없다
   difficulty: Difficulty;
   best: number; // 지금 고른 매장·난이도의 최단 클리어 시간 (0 = 없음)
   lastTime: number;
@@ -63,19 +64,18 @@ function saveBest(v: VenueId, d: Difficulty, t: number) {
   }
 }
 
+// 난이도만 기억한다. 매장은 매번 사용자가 직접 고른다 (예전 저장값의 venue 는 무시)
 interface Prefs {
-  venue: VenueId;
   difficulty: Difficulty;
 }
 
 function loadPrefs(): Prefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<Record<keyof Prefs, string>>;
-    const venue = VENUE_ORDER.includes(p.venue as VenueId) ? (p.venue as VenueId) : 'mart';
     const difficulty = p.difficulty && p.difficulty in DIFFICULTIES ? (p.difficulty as Difficulty) : 'normal';
-    return { venue, difficulty };
+    return { difficulty };
   } catch {
-    return { venue: 'mart', difficulty: 'normal' };
+    return { difficulty: 'normal' };
   }
 }
 
@@ -88,13 +88,15 @@ function savePrefs(prefs: Prefs) {
 }
 
 const prefs = loadPrefs();
-loadVenue(prefs.venue, prefs.difficulty);
+const BACKDROP: VenueId = 'mart'; // 매장을 고르기 전 메뉴 배경
+loadVenue(BACKDROP, prefs.difficulty);
 
 export const useGame = create<GameState>()((set, get) => ({
   phase: 'menu',
-  venue: prefs.venue,
+  venue: BACKDROP,
+  picked: false,
   difficulty: prefs.difficulty,
-  best: loadBest(prefs.venue, prefs.difficulty),
+  best: 0,
   lastTime: 0,
   lastReason: 'cctv',
   lastItems: 0,
@@ -104,20 +106,19 @@ export const useGame = create<GameState>()((set, get) => ({
 
   setVenue: (venue) => {
     const { phase, difficulty } = get();
-    if (phase === 'playing' || phase === 'paused' || venue === get().venue) return;
-    loadVenue(venue, difficulty);
-    savePrefs({ venue, difficulty });
-    set({ venue, best: loadBest(venue, difficulty) });
+    if (phase === 'playing' || phase === 'paused') return;
+    if (venue !== get().venue) loadVenue(venue, difficulty);
+    set({ venue, picked: true, best: loadBest(venue, difficulty) });
   },
   setDifficulty: (difficulty) => {
-    const { phase, venue } = get();
+    const { phase, venue, picked } = get();
     if (phase === 'playing' || phase === 'paused' || difficulty === get().difficulty) return;
     loadVenue(venue, difficulty);
-    savePrefs({ venue, difficulty });
-    set({ difficulty, best: loadBest(venue, difficulty) });
+    savePrefs({ difficulty });
+    set({ difficulty, best: picked ? loadBest(venue, difficulty) : 0 });
   },
   start: () => {
-    if (get().phase === 'playing') return;
+    if (get().phase === 'playing' || !get().picked) return; // 매장을 고르기 전에는 시작하지 않음
     resetRun();
     clearInput();
     sfx.unlock();

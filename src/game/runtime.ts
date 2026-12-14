@@ -4,6 +4,7 @@ import {
   ALERT,
   BOOT_DURATION,
   CAMERA,
+  CAM_ZONE_SCALE,
   GUARD,
   ITEM,
   LEVEL_DURATION,
@@ -270,8 +271,8 @@ function poseCam(c: CamState, dt: number, speedMul: number, level: number, playi
     if (c.boot >= 1) c.status = 'active';
   }
   if (c.status !== 'dormant') c.phaseAcc += (d.kind === 'tracker' ? TRACKER.idleSpeed : d.speed) * dt * speedMul;
-  c.half = d.half * Math.min(1.2, 1 + 0.015 * (level - 1)); // 레벨이 오를수록 시야가 조금씩 넓어짐
-  c.range = d.range;
+  c.half = d.half * CAM_ZONE_SCALE * Math.min(1.2, 1 + 0.015 * (level - 1)); // 레벨이 오를수록 시야가 조금씩 넓어짐
+  c.range = d.range * CAM_ZONE_SCALE;
 
   switch (d.kind) {
     case 'sweep':
