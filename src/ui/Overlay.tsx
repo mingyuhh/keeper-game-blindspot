@@ -5,6 +5,7 @@ import { DIFFICULTIES, ITEM_COUNT, VENUES, VENUE_ORDER, type Difficulty, type Ve
 import { keeperLogoUrl } from '../three/keeper';
 import { DomeIcon } from './DomeIcon';
 import { formatTime } from './format';
+import { ItemGuide } from './ItemGuide';
 import { PatchNotes } from './PatchNotes';
 import { PotionIcon } from './PotionIcon';
 
@@ -106,6 +107,8 @@ function Controls() {
 export function Overlay() {
   const [notesOpen, setNotesOpen] = useState(false);
   const closeNotes = useCallback(() => setNotesOpen(false), []);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
   const phase = useGame((s) => s.phase);
   const best = useGame((s) => s.best);
   const picked = useGame((s) => s.picked);
@@ -132,9 +135,14 @@ export function Overlay() {
                   <span>Secured by</span>
                   <img src={keeperLogoUrl} alt="keeper" />
                 </div>
-                <button className="patch-btn" onClick={blurAfter(() => setNotesOpen(true))}>
-                  v{VERSION} · 패치노트
-                </button>
+                <div className="intro-btns">
+                  <button className="patch-btn guide-btn" onClick={blurAfter(() => setGuideOpen(true))}>
+                    아이템 도감
+                  </button>
+                  <button className="patch-btn" onClick={blurAfter(() => setNotesOpen(true))}>
+                    v{VERSION} · 패치노트
+                  </button>
+                </div>
               </div>
               <h1 className="title">
                 사각지대
@@ -200,6 +208,7 @@ export function Overlay() {
           </div>
         </div>
         {notesOpen && <PatchNotes onClose={closeNotes} />}
+        {guideOpen && <ItemGuide onClose={closeGuide} />}
       </>
     );
   }

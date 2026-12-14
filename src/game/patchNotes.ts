@@ -7,6 +7,11 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.16',
+    date: '2026.12.14',
+    items: ['메인 화면에 「아이템 도감」 추가: 아이템마다 구분·개수·효과·팁을 한눈에'],
+  },
+  {
     version: '1.15',
     date: '2026.12.14',
     items: [

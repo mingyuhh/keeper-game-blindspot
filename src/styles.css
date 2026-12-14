@@ -683,6 +683,16 @@ kbd {
   white-space: nowrap;
   cursor: pointer;
 }
+.intro-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.guide-btn {
+  border-color: rgba(167, 139, 250, 0.55);
+  color: #d9ccff;
+}
 .patch-btn:hover {
   background: rgba(255, 255, 255, 0.12);
   color: var(--ink);
@@ -770,6 +780,113 @@ kbd {
 }
 .note li + li {
   margin-top: 2px;
+}
+.modal-sub {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  word-break: keep-all;
+}
+
+/* 아이템 도감 창: 아이템 하나 = 아이콘 칸 + 설명 */
+.card-guide {
+  width: min(620px, 100%);
+}
+.guide-item {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.guide-icon {
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+}
+.guide-icon > * {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.kind-goal .guide-icon {
+  background: rgba(255, 92, 0, 0.1);
+  border-color: rgba(255, 140, 70, 0.4);
+}
+.kind-boost .guide-icon {
+  background: rgba(167, 139, 250, 0.12);
+  border-color: rgba(167, 139, 250, 0.45);
+}
+.guide-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 2px 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.guide-name small {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.guide-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.guide-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kind-goal .guide-kind {
+  background: rgba(255, 92, 0, 0.18);
+  color: #ffb880;
+}
+.kind-boost .guide-kind {
+  background: rgba(167, 139, 250, 0.2);
+  color: #d9ccff;
+}
+.guide-since {
+  color: var(--mint);
+}
+.guide-effect {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.guide-tip {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.guide-tip b {
+  flex: none;
+  color: var(--mint);
 }
 
 .secured {
@@ -1029,6 +1146,29 @@ kbd {
 @media (max-width: 600px) {
   .card {
     padding: 24px;
+  }
+  /* 좁은 화면: 로고 아래 줄에 도감·패치노트 버튼을 나란히 */
+  .intro-top {
+    flex-wrap: wrap;
+  }
+  .secured {
+    white-space: nowrap;
+  }
+  .intro-btns {
+    justify-content: flex-start;
+  }
+  .guide-item {
+    grid-template-columns: 60px 1fr;
+    gap: 12px;
+  }
+  .guide-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+  }
+  .guide-icon > * {
+    width: 46px;
+    height: 46px;
   }
   .overlay {
     padding-bottom: 76px; /* 오른쪽 아래 소리 버튼과 겹치지 않게 */
