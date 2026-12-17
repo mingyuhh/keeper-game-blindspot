@@ -4,7 +4,7 @@ import { useGame, useHud } from '../game/store';
 import { DIFFICULTIES, ITEM_COUNT, VENUES } from '../game/venues';
 import { DomeIcon } from './DomeIcon';
 import { formatTime } from './format';
-import { ShadowPotionIcon, SpeedPotionIcon } from './PotionIcons';
+import { JammerIcon, ShadowPotionIcon, SpeedPotionIcon } from './ItemIcons';
 
 function Toast() {
   const toast = useGame((s) => s.toast);
@@ -36,6 +36,8 @@ export function Hud() {
   const exit = useHud((s) => s.exit);
   const hide = useHud((s) => s.hide);
   const speed = useHud((s) => s.speed);
+  const jam = useHud((s) => s.jam);
+  const jammedCams = useHud((s) => s.jammedCams);
   const celebrate = useGame((s) => s.celebrate);
   const diff = DIFFICULTIES[difficulty];
 
@@ -113,6 +115,12 @@ export function Hud() {
           <div className="warn-pill warn-speed">
             <SpeedPotionIcon className="pill-icon" />
             스피드 {speed.toFixed(1)}초 · 이동속도 {SPEED.mul}배
+          </div>
+        )}
+        {jam > 0 && (
+          <div className="warn-pill warn-jam">
+            <JammerIcon className="pill-icon" />
+            교란 {jam.toFixed(1)}초 · CCTV {jammedCams}대 꺼짐
           </div>
         )}
         {tracking && <div className="warn-pill warn-track">추적 CCTV가 따라오는 중 · 멈추지 마세요</div>}

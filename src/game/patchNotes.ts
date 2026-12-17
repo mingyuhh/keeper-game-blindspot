@@ -7,6 +7,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.20',
+    date: '2026.12.17',
+    items: [
+      '새 보조 아이템 「CCTV 교란기」 추가 (판마다 2개): 먹은 자리에서 반경 6m 안을 비추는 CCTV가 5초 동안 꺼짐',
+      '꺼진 CCTV는 감시 구역이 사라지고 멈추며 머리 위에 「신호 없음」 표시, 다시 켜지기 1초 전부터 깜빡임',
+      'CCTV 감시 구역 면적을 약 5% 넓힘',
+    ],
+  },
+  {
     version: '1.19',
     date: '2026.12.17',
     items: [

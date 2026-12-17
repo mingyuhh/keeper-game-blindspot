@@ -1,4 +1,5 @@
-// 물약 아이콘 (HUD·메뉴 범례·아이템 도감). 3D 물약과 같은 모양·색.
+// 보조 아이템 아이콘 (HUD·메뉴 범례·아이템 도감). 3D 모델과 같은 모양·색.
+// 물약:
 // 아래 액체 모양은 몸통 원(중심 32,40 · 반지름 18)의 y=35 아래쪽에 물결 윗면을 얹은 것.
 import type { ReactNode } from 'react';
 
@@ -54,5 +55,39 @@ export function SpeedPotionIcon({ className }: IconProps) {
         <path d="M4 50 H11" />
       </g>
     </Flask>
+  );
+}
+
+/** CCTV 교란기: 안테나 두 개 달린 남색 기계, 하늘색 화면에 지직거리는 신호, 양옆으로 퍼지는 전파 */
+export function JammerIcon({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <circle cx="32" cy="38" r="24" fill="#4cc9ff" opacity="0.26" />
+      <g stroke="#4cc9ff" strokeWidth="3" strokeLinecap="round" fill="none">
+        <path d="M8.5 30 Q5 38 8.5 46" />
+        <path d="M3 26 Q-1.5 38 3 50" opacity="0.6" />
+        <path d="M55.5 30 Q59 38 55.5 46" />
+        <path d="M61 26 Q65.5 38 61 50" opacity="0.6" />
+      </g>
+      <g stroke="#8fa0c4" strokeWidth="3" strokeLinecap="round">
+        <path d="M22 27 L17.5 13" />
+        <path d="M42 27 L46.5 13" />
+      </g>
+      <circle cx="17" cy="11.5" r="4" fill="#d6f6ff" stroke="#4cc9ff" strokeWidth="2" />
+      <circle cx="47" cy="11.5" r="4" fill="#d6f6ff" stroke="#4cc9ff" strokeWidth="2" />
+      <rect x="12" y="25" width="40" height="30" rx="7" fill="#2b3550" />
+      <rect x="12" y="25" width="40" height="6" rx="3" fill="#3b4870" />
+      <rect x="16.5" y="31" width="31" height="14" rx="3" fill="#4cc9ff" />
+      <path
+        d="M19.5 38 H23 L25 33.5 L28 42.5 L31 34.5 L34 41.5 L37 35.5 L39.5 38 H44.5"
+        stroke="#fff"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx="26" cy="50" r="2.2" fill="#56658a" />
+      <circle cx="38" cy="50" r="2.2" fill="#56658a" />
+    </svg>
   );
 }

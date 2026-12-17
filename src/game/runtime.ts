@@ -8,6 +8,7 @@ import {
   EXIT,
   GUARD,
   ITEM,
+  JAMMER,
   LEVEL_DURATION,
   MAX_CAMS,
   MAX_SPEED_MUL,
@@ -55,6 +56,7 @@ export interface CamState {
   lost: number;
   react: number; // 발견 직후 반응 지연 남은 시간
   tracking: boolean;
+  jam: number; // CCTV 교란기로 꺼져 있는 남은 시간 (0보다 크면 감지 안 함)
 }
 
 export type GuardStatus = 'off' | 'warning' | 'active';
@@ -133,6 +135,7 @@ const makeCam = (def: CamDef): CamState => ({
   lost: 99,
   react: 0,
   tracking: false,
+  jam: 0,
 });
 
 const makeGuard = (id: number): GuardState => ({
@@ -175,6 +178,11 @@ export const runtime = {
   hideLeft: 0, // 그림자 상태 남은 시간 (0보다 크면 CCTV에 안 찍히고 경비원이 멈춤)
   speedPotions: [] as ItemState[], // 스피드 물약
   speedLeft: 0, // 스피드 상태 남은 시간 (0보다 크면 이동속도 SPEED.mul 배)
+  jammers: [] as ItemState[], // CCTV 교란기
+  jamLeft: 0, // 가장 최근 교란의 남은 시간 (HUD 용. 카메라마다의 남은 시간은 CamState.jam)
+  jamX: 0, // 가장 최근 교란기를 먹은 자리 (퍼지는 고리 연출용)
+  jamZ: 0,
+  jamAt: -99, // 그때의 clock
   exitOpen: false, // keeper CCTV 를 모두 모아 출구가 열렸는지
   exitAt: 0, // 출구가 열린 clock (문 여는 연출용)
   escapeT: 0, // 탈출한 뒤 지난 시간 (페이드·성공 장면 진행)
@@ -280,16 +288,9 @@ function poseTracker(c: CamState, dt: number, speedMul: number, playing: boolean
   c.dir.set(c.aimX - c.pos.x, -c.pos.y, c.aimZ - c.pos.z).normalize();
 }
 
-function poseCam(c: CamState, dt: number, speedMul: number, level: number, playing: boolean) {
+/** sweep·spin·rail 카메라를 지금 위상(phaseAcc)에 맞는 자리·방향으로 놓는다 */
+function placeCam(c: CamState) {
   const d = c.def;
-  if (c.status === 'boot') {
-    c.boot = Math.min(1, c.boot + dt / BOOT_DURATION);
-    if (c.boot >= 1) c.status = 'active';
-  }
-  if (c.status !== 'dormant') c.phaseAcc += (d.kind === 'tracker' ? TRACKER.idleSpeed : d.speed) * dt * speedMul;
-  c.half = d.half * CAM_ZONE_SCALE * Math.min(1.2, 1 + 0.015 * (level - 1)); // 레벨이 오를수록 시야가 조금씩 넓어짐
-  c.range = d.range * CAM_ZONE_SCALE;
-
   switch (d.kind) {
     case 'sweep':
       c.pos.set(d.pole[0] + Math.sin(d.baseYaw) * ARM, d.height, d.pole[1] + Math.cos(d.baseYaw) * ARM);
@@ -306,12 +307,32 @@ function poseCam(c: CamState, dt: number, speedMul: number, level: number, playi
       c.dir.set(0, -1, 0);
       break;
     }
-    case 'tracker':
-      poseTracker(c, dt, speedMul, playing);
-      break;
+  }
+}
+
+function poseCam(c: CamState, dt: number, speedMul: number, level: number, playing: boolean) {
+  const d = c.def;
+  const jammed = c.jam > 0; // 교란기로 꺼진 카메라는 그 자리에 멈추고 가동 준비도 멈춘다
+  if (c.status === 'boot' && !jammed) {
+    c.boot = Math.min(1, c.boot + dt / BOOT_DURATION);
+    if (c.boot >= 1) c.status = 'active';
+  }
+  if (c.status !== 'dormant' && !jammed) c.phaseAcc += (d.kind === 'tracker' ? TRACKER.idleSpeed : d.speed) * dt * speedMul;
+  c.half = d.half * CAM_ZONE_SCALE * Math.min(1.2, 1 + 0.015 * (level - 1)); // 레벨이 오를수록 시야가 조금씩 넓어짐
+  c.range = d.range * CAM_ZONE_SCALE;
+
+  if (d.kind !== 'tracker') placeCam(c);
+  else if (!jammed) poseTracker(c, dt, speedMul, playing);
+  else {
+    c.tracking = false; // 꺼진 추적 CCTV 는 주인공을 놓친다
+    c.lost = 99;
   }
 
-  if (c.status === 'boot') {
+  if (jammed && c.status !== 'dormant') {
+    // 꺼짐: 감시 구역이 빠르게 사라졌다가, 다시 켜지기 전 JAMMER.blink 동안 깜빡여 알린다
+    if (c.jam < JAMMER.blink) c.alpha = Math.sin(c.jam * Math.PI * 12) > 0 ? 0.55 : 0.1; // 가동 준비 깜빡임과 같은 세기
+    else c.alpha += (0 - c.alpha) * Math.min(1, dt * 12);
+  } else if (c.status === 'boot') {
     c.alpha = Math.sin(c.boot * Math.PI * 10) > 0 ? 0.55 : 0.12; // 깜빡임: 아직 감지하지 않음
   } else {
     const target = c.status === 'active' ? 1 : 0;
@@ -321,6 +342,61 @@ function poseCam(c: CamState, dt: number, speedMul: number, level: number, playi
 }
 
 const chest = new Vector3();
+
+// 반경 1 원 안의 표본점 (가운데 + 동심원 세 겹). 교란 반경을 곱해 바닥 점으로 쓴다
+const DISC: [number, number][] = [[0, 0]];
+for (const [r, n] of [
+  [0.35, 6],
+  [0.7, 12],
+  [1, 18],
+] as const) {
+  for (let i = 0; i < n; i++) DISC.push([Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r]);
+}
+const probe = new Vector3();
+
+/**
+ * 이 카메라가 (x, z) 반경 r 안의 바닥을 비추는지.
+ * 카메라 자체가 반경 안에 있거나, 움직이는 한 바퀴(위상 24단계) 동안 한 번이라도 그 안 바닥을 보면 그렇다고 본다.
+ * 추적 CCTV 는 주인공을 따라 고개를 돌리므로 좌우 회전 범위 안이면서 닿는 거리 안이면 그렇다고 본다.
+ */
+export function camWatchesNear(c: CamState, x: number, z: number, r: number): boolean {
+  if (Math.hypot(c.pos.x - x, c.pos.z - z) < r) return true;
+  const d = c.def;
+  if (d.kind === 'tracker') {
+    const dx = x - c.pos.x;
+    const dz = z - c.pos.z;
+    const reach = Math.sqrt(Math.max(1, d.range * d.range - d.height * d.height));
+    return Math.hypot(dx, dz) < reach + r && Math.abs(angleDiff(Math.atan2(dx, dz), d.baseYaw)) <= d.amp + 0.3;
+  }
+  const phase = c.phaseAcc;
+  let hit = false;
+  for (let k = 0; k < 24 && !hit; k++) {
+    c.phaseAcc = (k / 24) * Math.PI * 2;
+    placeCam(c);
+    for (const [ux, uz] of DISC) {
+      probe.set(x + ux * r, 0.05, z + uz * r);
+      if (camSees(c, probe, runtime.occluders)) {
+        hit = true;
+        break;
+      }
+    }
+  }
+  c.phaseAcc = phase;
+  placeCam(c);
+  return hit;
+}
+
+/** 교란기: (x, z) 주변 바닥을 비추는 카메라를 JAMMER.duration 동안 끈다. 끈 카메라 중 켜져 있던 수를 돌려준다 */
+function jamCams(x: number, z: number) {
+  let n = 0;
+  for (const c of runtime.cams) {
+    if (!camWatchesNear(c, x, z, JAMMER.radius)) continue;
+    if (c.status !== 'dormant') n++; // 아직 가동 전인 카메라도 꺼 두지만 세지는 않는다
+    c.jam = JAMMER.duration;
+    c.seeing = false;
+  }
+  return n;
+}
 
 function lineBlocked(a: Vector3, b: Vector3, boxes: Box[]) {
   const dx = b.x - a.x;
@@ -407,6 +483,7 @@ export function loadVenue(id: VenueId, difficulty: Difficulty) {
   const blank = (_: unknown, i: number): ItemState => ({ id: i, x: 0, z: 0, taken: false, takenAt: 0 });
   runtime.shadowPotions = Array.from({ length: SHADOW.count }, blank);
   runtime.speedPotions = Array.from({ length: SPEED.count }, blank);
+  runtime.jammers = Array.from({ length: JAMMER.count }, blank);
   runtime.boxes = v.boxes;
   runtime.occluders = v.boxes.filter((b) => b.occludes);
   const slots = diff.trackers ? [...v.cams, ...v.trackers] : v.cams;
@@ -418,10 +495,10 @@ export function loadVenue(id: VenueId, difficulty: Difficulty) {
 }
 
 /**
- * keeper CCTV 와 물약(그림자·스피드)을 판마다 무작위 자리에 놓는다.
+ * keeper CCTV 와 보조 아이템(물약·교란기)을 판마다 무작위 자리에 놓는다.
  * 주인공이 걸어서 닿는 빈 바닥 중 출발점·경비원 출동 지점에서 떨어진 곳을 고르고,
  * 한쪽에 몰리지 않게 서로 간격을 매장 크기에 맞춰 띄운다 (다 못 채우면 간격을 조금씩 줄여 다시 뽑음).
- * 물약도 같은 간격으로 함께 뽑아 CCTV 와 겹치지 않는다.
+ * 보조 아이템도 같은 간격으로 함께 뽑아 CCTV 와 겹치지 않는다.
  */
 function placeItems() {
   const v = runtime.venue;
@@ -431,7 +508,7 @@ function placeItems() {
       Math.hypot(c.x - sx, c.z - sz) >= ITEM.spawnGap &&
       v.guardSpawns.every(([gx, gz]) => Math.hypot(c.x - gx, c.z - gz) >= ITEM.guardGap),
   );
-  const all = [...runtime.items, ...runtime.shadowPotions, ...runtime.speedPotions];
+  const all = [...runtime.items, ...runtime.shadowPotions, ...runtime.speedPotions, ...runtime.jammers];
   let picked: { x: number; z: number }[] = [];
   for (let gap = v.half * 0.4; gap > 0.5 && picked.length < all.length; gap *= 0.85) {
     // 섞기 (Fisher–Yates)
@@ -473,6 +550,8 @@ export function resetRun() {
   runtime.escapeT = 0;
   runtime.hideLeft = 0;
   runtime.speedLeft = 0;
+  runtime.jamLeft = 0;
+  runtime.jamAt = -99;
   placeItems();
   for (const c of runtime.cams) {
     const on = c.def.level <= 1;
@@ -484,6 +563,7 @@ export function resetRun() {
     c.seeing = false;
     c.lost = 99;
     c.tracking = false;
+    c.jam = 0;
     if (c.def.kind === 'tracker') {
       const r = Math.sqrt(Math.max(1, c.def.range ** 2 - c.def.height ** 2)) * 0.5;
       c.aimX = c.def.pole[0] + Math.sin(c.def.baseYaw) * r;
@@ -531,6 +611,9 @@ export interface TickEvents {
   unhidden: boolean; // 그림자 상태가 풀림
   speed: boolean; // 스피드 물약을 먹음
   slowed: boolean; // 스피드 상태가 풀림
+  jammer: boolean; // CCTV 교란기를 먹음
+  jammedCams: number; // 그때 꺼진 (켜져 있던) CCTV 수
+  unjammed: boolean; // 교란이 끝나 꺼졌던 CCTV 가 다시 켜짐
   opened: boolean; // 마지막 CCTV 를 주워 출구가 열림
   escaped: boolean; // 열린 출구로 나감 (승리)
 }
@@ -754,6 +837,9 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
     unhidden: false,
     speed: false,
     slowed: false,
+    jammer: false,
+    jammedCams: 0,
+    unjammed: false,
     opened: false,
     escaped: false,
   };
@@ -769,6 +855,11 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
     if (runtime.speedLeft > 0) {
       runtime.speedLeft = Math.max(0, runtime.speedLeft - dt);
       if (runtime.speedLeft === 0) ev.slowed = true;
+    }
+    for (const c of runtime.cams) if (c.jam > 0) c.jam = Math.max(0, c.jam - dt);
+    if (runtime.jamLeft > 0) {
+      runtime.jamLeft = Math.max(0, runtime.jamLeft - dt);
+      if (runtime.jamLeft === 0) ev.unjammed = true;
     }
     const lvl = 1 + Math.floor(runtime.time / LEVEL_DURATION);
     if (lvl > runtime.level) {
@@ -850,6 +941,18 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
       ev.speed = true;
       ev.slowed = false;
     }
+    for (const it of runtime.jammers) {
+      if (!touching(it)) continue;
+      it.taken = true;
+      it.takenAt = runtime.clock;
+      ev.jammer = true;
+      ev.jammedCams += jamCams(it.x, it.z);
+      runtime.jamLeft = JAMMER.duration;
+      runtime.jamX = it.x;
+      runtime.jamZ = it.z;
+      runtime.jamAt = runtime.clock;
+      ev.unjammed = false;
+    }
     if (ev.shadow) for (const g of runtime.guards) if (g.status === 'active') say(g, LOST_LINES);
     if (ev.picked && !runtime.exitOpen && runtime.itemsTaken >= runtime.items.length) {
       runtime.exitOpen = true;
@@ -863,12 +966,12 @@ export function tick(dt: number, phase: Phase, inp: TickInput): TickEvents {
   const speedMul = Math.min(MAX_SPEED_MUL, 1 + SPEED_PER_LEVEL * (runtime.level - 1));
   for (const c of runtime.cams) poseCam(c, dt, speedMul, runtime.level, playing);
 
-  // 감지 판정: 주인공 발밑 한 점이 감시 구역 안이면 '보이는' 것 (그림자 상태면 어디서도 안 보임)
+  // 감지 판정: 주인공 발밑 한 점이 감시 구역 안이면 '보이는' 것 (그림자 상태면 어디서도 안 보임, 교란된 CCTV 는 못 봄)
   feet.set(P.pos.x, P.pos.y + 0.05, P.pos.z);
   const hidden = runtime.hideLeft > 0;
   let seen = 0;
   for (const c of runtime.cams) {
-    c.seeing = playing && !hidden && c.status === 'active' && camSees(c, feet, runtime.occluders);
+    c.seeing = playing && !hidden && c.jam <= 0 && c.status === 'active' && camSees(c, feet, runtime.occluders);
     if (c.seeing) seen++;
   }
   runtime.seenCount = seen;

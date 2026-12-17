@@ -206,6 +206,8 @@ interface HudState {
   exit: { dist: number; where: string } | null;
   hide: number; // 그림자 물약 남은 시간 (초)
   speed: number; // 스피드 물약 남은 시간 (초)
+  jam: number; // CCTV 교란 남은 시간 (초)
+  jammedCams: number; // 지금 꺼져 있는 (가동 중이던) CCTV 수
 }
 
 export const useHud = create<HudState>()(() => ({
@@ -224,4 +226,6 @@ export const useHud = create<HudState>()(() => ({
   exit: null,
   hide: 0,
   speed: 0,
+  jam: 0,
+  jammedCams: 0,
 }));

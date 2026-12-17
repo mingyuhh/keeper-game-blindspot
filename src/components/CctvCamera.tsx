@@ -3,13 +3,15 @@
 //  spin    : 천장에 매달린 돔형, 360도 회전
 //  rail    : 천장 레일을 따라 왕복하는 카메라
 //  tracker : 모서리 기둥의 PTZ (주황 몸체). 파스텔 빨강 빛으로 주인공을 따라오고, 바닥에 조준 표시가 뜬다
+// CCTV 교란기로 꺼진 동안은 표시등이 지직거리고 머리 위에 「신호 없음」 표시가 뜬다
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
-import { KEEPER_ORANGE, TRACK_COLOR, TRACK_HOT_COLOR, ZONE_COLOR, ZONE_HOT_COLOR } from '../game/config';
+import { Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, Vector3 } from 'three';
+import { JAMMER, KEEPER_ORANGE, TRACK_COLOR, TRACK_HOT_COLOR, ZONE_COLOR, ZONE_HOT_COLOR } from '../game/config';
 import type { CamState } from '../game/runtime';
 import { CONE_GEOMETRY, createConeMaterial } from '../three/cctvMaterial';
 import { KEEPER_LABEL_ASPECT, keeperLabelMat } from '../three/keeper';
+import { canvasTex } from './KeeperItem';
 import { RBox } from './RBox';
 
 const DOWN = new Vector3(0, -1, 0);
@@ -18,6 +20,38 @@ const SHELL = '#e8ecf4';
 const TRIM = '#c9d1e0';
 const GLASS = '#1d2438';
 const CEILING = 5.0; // 보이지 않는 천장 높이 (돔·레일을 매다는 기준)
+
+// 「신호 없음」 표시: 남색 동그라미 안에 하얀 카메라, 하늘색 빗금
+const noSignalTex = canvasTex(128, 128, (g) => {
+  g.fillStyle = 'rgba(11, 26, 44, 0.92)';
+  g.beginPath();
+  g.arc(64, 64, 58, 0, Math.PI * 2);
+  g.fill();
+  g.lineWidth = 8;
+  g.strokeStyle = JAMMER.color;
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.roundRect(28, 48, 50, 34, 7);
+  g.fill();
+  g.beginPath();
+  g.moveTo(76, 60);
+  g.lineTo(100, 48);
+  g.lineTo(100, 82);
+  g.lineTo(76, 70);
+  g.closePath();
+  g.fill();
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(11, 26, 44, 1)';
+  g.lineWidth = 18;
+  g.beginPath();
+  g.moveTo(32, 98);
+  g.lineTo(96, 32);
+  g.stroke();
+  g.strokeStyle = JAMMER.color;
+  g.lineWidth = 9;
+  g.stroke();
+});
 
 function Label({ w, p, r }: { w: number; p: [number, number, number]; r: [number, number, number] }) {
   return (
@@ -41,6 +75,11 @@ export function CctvCamera({ cam }: { cam: CamState }) {
     [],
   );
   const coneMat = useMemo(() => createConeMaterial(), []);
+  const badge = useRef<Sprite>(null);
+  const badgeMat = useMemo(
+    () => new SpriteMaterial({ map: noSignalTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }),
+    [],
+  );
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -81,8 +120,21 @@ export function CctvCamera({ cam }: { cam: CamState }) {
       rt.rotation.z = t * 1.5;
     }
 
-    // 상태 표시등: 꺼짐(회색) / 가동 중(노랑 깜빡임) / 감시(빨강) / 추적 중(주황 깜빡임) / 포착(빨강 빠른 깜빡임)
+    // 교란기로 꺼짐: 머리 위 「신호 없음」 표시 (지직거리며 흔들리고, 다시 켜지기 직전엔 감시 구역과 함께 깜빡임)
+    const jammed = cam.jam > 0 && cam.status !== 'dormant';
+    const bd = badge.current;
+    if (bd) {
+      bd.visible = jammed;
+      if (jammed) {
+        const glitch = Math.sin(t * 41) * Math.sin(t * 17) > 0.55;
+        bd.position.set(cam.pos.x + (glitch ? 0.06 : 0), cam.pos.y + 0.85, cam.pos.z);
+        badgeMat.opacity = cam.jam < JAMMER.blink ? (Math.sin(cam.jam * Math.PI * 12) > 0 ? 1 : 0.25) : glitch ? 0.6 : 1;
+      }
+    }
+
+    // 상태 표시등: 꺼짐(회색) / 교란(하늘색 지직) / 가동 중(노랑 깜빡임) / 감시(빨강) / 추적 중(주황 깜빡임) / 포착(빨강 빠른 깜빡임)
     if (cam.status === 'dormant') ledMat.color.set('#3a3f4f');
+    else if (jammed) ledMat.color.set(Math.sin(t * 37) + Math.sin(t * 23) > 0.6 ? JAMMER.color : '#1a2230');
     else if (cam.status === 'boot') ledMat.color.set(Math.sin(t * 18) > 0 ? '#ffd36e' : '#4a3f22');
     else if (cam.hot > 0.4) ledMat.color.set(Math.sin(t * 26) > 0 ? '#ff3d3d' : '#ffe1e1');
     else if (cam.tracking) ledMat.color.set(Math.sin(t * 14) > 0 ? '#ff8a3d' : '#5a2a10');
@@ -247,6 +299,7 @@ export function CctvCamera({ cam }: { cam: CamState }) {
         </mesh>
       )}
       <mesh ref={cone} geometry={CONE_GEOMETRY} material={coneMat} frustumCulled={false} renderOrder={2} />
+      <sprite ref={badge} visible={false} scale={0.8} material={badgeMat} renderOrder={10} />
     </>
   );
 }

@@ -91,6 +91,16 @@ class Sfx {
     // 스피드가 풀림: 짧게 내려가는 소리
     this.tone(900, 0.16, { type: 'triangle', vol: 0.18, to: 380 });
   }
+  jam() {
+    // CCTV 교란기: 지직거리는 전파 소리 뒤로 전원이 내려가는 소리
+    for (let i = 0; i < 5; i++) this.tone(1300 + (i % 2) * 900, 0.045, { type: 'square', vol: 0.09, delay: i * 0.05 });
+    this.tone(700, 0.42, { type: 'sawtooth', vol: 0.12, to: 90, delay: 0.2 });
+  }
+  unjam() {
+    // 꺼졌던 CCTV 가 다시 켜짐: 짧은 기동음 두 번
+    this.tone(520, 0.08, { type: 'square', vol: 0.1 });
+    this.tone(780, 0.12, { type: 'square', vol: 0.1, delay: 0.1 });
+  }
   win() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
       this.tone(f, i === 3 ? 0.5 : 0.18, { type: 'triangle', vol: 0.3, delay: i * 0.11 }),

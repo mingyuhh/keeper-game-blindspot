@@ -1,10 +1,10 @@
 // 아이템 도감에 실리는 아이템 목록. 새 아이템을 만들면 여기에 한 항목만 추가하면 메인 화면 도감에 나온다.
 // 개수·시간은 게임 설정값을 그대로 써서, 밸런스를 바꿔도 설명이 따라 바뀐다.
 import type { ComponentType } from 'react';
-import { GUARD, SHADOW, SPEED } from '../game/config';
+import { GUARD, JAMMER, SHADOW, SPEED } from '../game/config';
 import { ITEM_COUNT } from '../game/venues';
 import { DomeIcon } from './DomeIcon';
-import { ShadowPotionIcon, SpeedPotionIcon } from './PotionIcons';
+import { JammerIcon, ShadowPotionIcon, SpeedPotionIcon } from './ItemIcons';
 
 /** goal = 모아야 하는 목표, boost = 먹으면 잠깐 도움이 되는 보조 아이템 */
 export type GuideKind = 'goal' | 'boost';
@@ -70,5 +70,20 @@ export const ITEM_GUIDE: GuideItem[] = [
     ],
     tip: '맵에 하나뿐이니, 감시 구역을 빠르게 가로지르거나 경비원을 따돌려야 할 때 쓰세요.',
     since: '1.17',
+  },
+  {
+    id: 'cctv-jammer',
+    name: 'CCTV 교란기',
+    en: 'CCTV JAMMER',
+    kind: 'boost',
+    count: `판마다 ${JAMMER.count}개 · 무작위 자리`,
+    icon: JammerIcon,
+    effect: [
+      `먹은 자리에서 반경 ${JAMMER.radius}m 안을 비추는 CCTV가 ${JAMMER.duration}초 동안 꺼집니다 (멀리 달린 카메라라도 이 근처를 비추면 꺼짐)`,
+      '꺼진 CCTV는 감시 구역이 사라지고 그 자리에 멈추며, 머리 위에 「신호 없음」 표시가 뜹니다. 추적 CCTV도 주인공을 놓칩니다',
+      '반경 밖의 CCTV와 경비원은 그대로 움직입니다',
+    ],
+    tip: '다시 켜지기 1초 전부터 감시 구역이 깜빡입니다. CCTV가 몰린 길목 근처에서 먹고 바로 지나가세요.',
+    since: '1.20',
   },
 ];

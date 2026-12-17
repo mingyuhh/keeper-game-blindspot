@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { sfx } from '../game/audio';
-import { CAMERA, EXIT, SHADOW, SPEED } from '../game/config';
+import { CAMERA, EXIT, JAMMER, SHADOW, SPEED } from '../game/config';
 import { consumeClick, consumeJump, isDown, pointer } from '../game/input';
 import { moveTo, runtime, tick } from '../game/runtime';
 import { useGame, useHud } from '../game/store';
@@ -121,6 +121,16 @@ export function GameController() {
         game.showToast('그림자 물약!', `${SHADOW.duration}초 동안 CCTV에 찍히지 않고, 경비원이 모두 멈춥니다`);
       }
       if (ev.unhidden) sfx.unshadow();
+      if (ev.jammer) {
+        sfx.jam();
+        game.showToast(
+          'CCTV 교란기!',
+          ev.jammedCams > 0
+            ? `이 근처를 비추던 CCTV ${ev.jammedCams}대가 ${JAMMER.duration}초 동안 꺼집니다`
+            : `지금은 이 근처를 비추는 CCTV가 없습니다 · ${JAMMER.duration}초 안에 켜질 CCTV는 꺼 둡니다`,
+        );
+      }
+      if (ev.unjammed) sfx.unjam();
       if (ev.opened) {
         sfx.win();
         game.showCaption('CCTV를 다 모았습니다. 출구를 찾아 탈출하세요!');
@@ -238,6 +248,8 @@ export function GameController() {
         exit,
         hide: runtime.hideLeft,
         speed: runtime.speedLeft,
+        jam: runtime.jamLeft,
+        jammedCams: runtime.cams.filter((c) => c.jam > 0 && c.status !== 'dormant').length,
       });
     }
   });
