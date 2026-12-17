@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react';
 import { Mesh, MeshBasicMaterial } from 'three';
 import { PLAYER, SHADOW, SPEED } from '../game/config';
 import { runtime } from '../game/runtime';
+import { ExitArrow } from './ExitArrow';
 import { Humanoid, type HumanoidLook } from './Humanoid';
 
 export const THIEF: HumanoidLook = {
@@ -69,6 +70,7 @@ export function Player() {
   return (
     <>
       <Humanoid look={THIEF} source={source} />
+      <ExitArrow />
       <mesh ref={ring} rotation-x={-Math.PI / 2} material={ringMat} renderOrder={10}>
         <ringGeometry args={[0.4, 0.5, 40]} />
       </mesh>
